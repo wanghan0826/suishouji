@@ -1,0 +1,272 @@
+/* Browsing and room setup. Game boards keep their own coordinate systems. */
+:is(.plaza-page,.home-page) :is(.quick-join,.house-rules,.more-filters,#wallIndex) :focus-visible,
+#wallBrowse:focus-visible {outline:3px solid #cf8a27;outline-offset:2px}
+.plaza-page:not(.draw-immersive,.ll-in-room)>.plaza-header {padding-block:10px;min-height:60px}
+@media(max-width:760px){
+ .plaza-page:not(.draw-immersive,.ll-in-room)>.plaza-header{padding-block:6px;min-height:52px}
+ .plaza-page>.plaza-header nav{display:none}
+}
+@media(min-width:761px){
+ .editorial-home .wall-stage .wall-intro{display:flex;gap:20px;align-items:center}
+ .editorial-home .wall-stage .wall-channel{margin:0}
+}
+#wallBrowse{pointer-events:auto;min-height:42px;padding:0 16px;color:#fff4df;background:#17231ff2;border:1px solid #eadab656;border-radius:24px;font-weight:650;cursor:pointer}
+#wallBrowse[aria-pressed=true]{background:#f1ce86;color:#30261a}
+.wall-list-mode .wall-stage :is(#toggleDanmaku,#wallStatus,.wall-post),.editorial-home.has-open-post #wallIndex{visibility:hidden}
+#wallIndex:not([hidden]){position:absolute;top:128px;bottom:78px;left:50%;transform:translateX(-50%);z-index:5;display:block;width:min(780px,94%);border-radius:14px;background:#fff9ef;overflow:auto;overscroll-behavior:contain;color:#1c312a;box-shadow:0 8px 40px #081b1744;scroll-padding:66px 0 12px}
+.wall-find{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#eee6d6;position:sticky;top:0;z-index:1}
+.wall-find input{flex:1;min-width:0;border:1px solid #9b998a;border-radius:7px;background:#fffef9;color:#1c312a;font-size:16px;padding:10px}
+#wallResults{padding:6px 16px 15px}
+#wallResults a.card-link{position:relative;display:grid;gap:3px;color:inherit;text-decoration:none;padding:12px 24px 12px 0;border-bottom:1px solid #dcd4c5;overflow-wrap:anywhere}
+#wallResults a::after{content:"↗";position:absolute;right:2px;top:calc(50% - 12px)}
+#wallResults a:hover{background:#f0ebda}
+#wallResults small{color:#59665c;font-size:13px}
+#wallResults span{font-size:16px;line-height:1.5;white-space:pre-line}
+.feedback-row{max-width:1140px;margin:auto}
+body.editorial-home .feedback-row .wall-recommendation:not([hidden]){position:relative;inset:auto;transform:none;margin:16px auto;width:94%;max-width:none;box-shadow:none;animation:none;padding:0 46px 0 0;z-index:auto}
+.feedback-row .wall-recommendation .wall-recommendation-link{display:flex;align-items:center;gap:12px;padding:12px 16px;text-align:left}
+.feedback-row .wall-recommendation :is(.wall-recommendation-label,.wall-recommendation-action){display:none}
+.feedback-row #feedbackRecommendationTitle{margin:0;font-size:16px;white-space:nowrap}
+.feedback-row .wall-recommendation .wall-recommendation-copy{font-size:13px;margin:0;max-width:none}
+#shares{scroll-margin-top:80px}
+@media(max-width:760px){
+ #wallIndex:not([hidden]){top:170px;bottom:65px}
+ .feedback-row .wall-recommendation .wall-recommendation-link{display:grid;gap:3px}
+ .editorial-home .wall-toolbar .wall-actions a:is([href="/games"],[href="/plaza"]){display:none}
+ .editorial-home .wall-toolbar .wall-actions{display:flex;gap:8px}
+ .editorial-home .wall-toolbar .wall-actions .jump-feed{flex:auto;text-align:center;justify-content:center}
+ .editorial-home .wall-toolbar .wall-actions #wallPost{flex:1}
+}
+
+/* A consistent cover, player count, and whole-card link for each game. */
+.editorial-games .editorial-games-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.editorial-games-heading h1{font-size:clamp(27px,4vw,42px)}
+.editorial-games-heading a{font-size:14px;color:var(--text);font-weight:650;text-underline-offset:4px;padding:10px 0}
+.editorial-games .editorial-tile{position:relative;border-radius:12px;transition:transform .16s}
+.editorial-games .editorial-tile img{aspect-ratio:1.36}
+.editorial-games .editorial-tile:is(a)>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:center;padding:14px}
+.editorial-games .editorial-tile h3{font-size:clamp(19px,2vw,25px)}
+.editorial-games .editorial-tile small{grid-column:1/-1;font-size:14px;line-height:1.5}
+.editorial-games .editorial-tile b{grid-row:1;grid-column:2;font-size:20px}
+.editorial-tile .room-size{position:absolute;top:9px;left:9px;background:#14211df2;color:#fff8e4;font-weight:700;font-size:13px;line-height:1.6;padding:2px 10px;border-radius:5px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.editorial-tile:hover{transform:translateY(-4px)}}
+.quick-join{padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:10px;min-width:0}
+.quick-join label{display:block;font-size:16px;font-weight:750;margin-bottom:8px}
+.quick-join div{display:flex;gap:8px;flex:1}
+.quick-join input{background:var(--bg);border:1px solid var(--border);border-radius:6px;min-width:0;width:100%;min-height:46px;padding:0 10px;color:var(--text);font-size:16px;scroll-margin-block:110px}
+.quick-join button{flex-shrink:0;padding:0 15px;background:#204537;color:#fff7e8;border:0;border-radius:6px;cursor:pointer;font-size:15px;font-weight:700}
+@media(min-width:761px){
+ .editorial-games .quick-join{display:flex;align-items:center;gap:22px}
+ .editorial-games .quick-join label{margin:0}
+}
+@media(max-width:760px){
+ .editorial-games .games-main{padding:10px 13px 26px}
+ .editorial-games .editorial-games-heading{margin-bottom:6px}
+ .editorial-games .editorial-tile img{aspect-ratio:1.65}
+ .editorial-games .editorial-tile:is(a)>div{padding:7px 9px;gap:1px}
+ .editorial-games .editorial-tile small{font-size:clamp(11px,3.25vw,13px)}
+ .editorial-tile .room-size{font-size:12px;top:6px;left:6px;padding:1px 7px}
+ .quick-join{padding:11px}
+ .quick-join input{font-size:14px}
+ .quick-join button{padding-inline:12px}
+}
+
+/* Game setup: compact artwork, primary actions and invitation in the first viewport. */
+.landlord-page:not(.ll-in-room) .ll-shell,.draw-page:not(.in-draw-room) .draw-main,.mahjong-page #mjHome{margin-top:6px;max-width:1060px}
+:is(.draw-page,.landlord-page,.mahjong-page) .hall-breadcrumb{display:flex;align-items:center;justify-content:space-between;margin:0 0 6px;font-size:13px}
+:is(.draw-page,.landlord-page,.mahjong-page) .hall-breadcrumb a{display:flex;align-items:center;color:inherit;text-decoration:none;font-weight:700;min-height:38px;font-size:14px}
+:is(.draw-page,.landlord-page) .hall-hero,.mahjong-page #mjHome .mj-intro{min-height:0;height:clamp(115px,15vw,164px);padding:18px 26px;border-radius:10px;margin:0 0 16px;overflow:hidden}
+:is(.draw-page,.landlord-page) .hall-hero :is(.hall-kicker,.hall-hero-tag),.hall-home .hall-facts,.hall-draw-intro .hall-facts,.hall-home .hall-section-heading>span,.draw-page .hall-mode-tag,.mahjong-page #mjHome :is(.mj-tags,.eyebrow,.mj-section-number,.mj-section-kicker){display:none}
+:is(.draw-page,.landlord-page) .hall-hero .hall-hero-copy h1,.mahjong-page #mjHomeTitle{font-size:clamp(28px,4vw,42px);margin:0 0 6px;line-height:1.15}
+:is(.draw-page,.landlord-page) .hall-hero-copy p:last-child,.mahjong-page #mjHome .mj-intro-copy>p:last-of-type{font-size:15px;line-height:1.4;margin:0}
+.draw-page .hall-draw-intro{margin:0}
+.hall-home .hall-section-heading{margin:0 0 8px}
+.hall-home .hall-section-heading h2{font-size:17px}
+.landlord-page .ll-shell .hall-action,.draw-page .hall-mode-picker label{min-height:102px;padding:14px;border-radius:10px}
+.hall-home .hall-utility-grid{margin-top:14px}
+.hall-home .hall-recent,.hall-home .hall-join{border-radius:10px;padding:14px}
+.hall-home .hall-join label span,.hall-home #drawModeHint{display:none}
+.draw-page .hall-draw-actions{display:flex;align-items:center;gap:10px;margin-top:10px}
+.draw-page .hall-draw-actions #drawCreate{flex:1;min-height:46px;font-size:16px}
+.draw-page .hall-draw-actions #drawLogin{min-height:44px;white-space:nowrap}
+.hall-home .hall-help{margin-top:12px}
+.hall-home .hall-help summary{padding:14px}
+.mahjong-page #mjHome .mj-intro-art{max-height:100%}
+.mahjong-page #mjHome .mj-intro-art img{max-height:128px;object-fit:contain}
+.mahjong-page #mjHome .mj-section-head{margin-bottom:6px}
+.mahjong-page #mjHome .mj-section-head h2{font-size:19px;line-height:1.4}
+.mahjong-page #mjHome .mj-panel{padding:16px;border-radius:10px}
+.mahjong-page .mj-join-panel>p,.mahjong-page .mj-room-note{display:none}
+#mjHome .mj-side-panels,#mjHome .mj-home-grid{gap:12px}
+#mjHome .mj-home-grid{align-items:start}
+#mjHome .mj-create-panel>p{margin:2px 0 12px;font-size:13px}
+#mjHome .house-rules{background:var(--surface2);border-radius:8px;margin:0 0 10px;min-width:0}
+.house-rules>summary{display:flex;align-items:center;justify-content:space-between;padding:10px;min-height:46px;font-size:14px;gap:7px;cursor:pointer;list-style:none}
+.house-rules>summary b{white-space:nowrap;color:var(--accent)}
+.house-rules>summary::-webkit-details-marker{display:none}
+.house-rules #mjCreateRules{padding:0 10px 8px}
+#mjHome #mjCreate{margin-top:0}
+#mjHome #mjCreate button[type=submit]{min-height:48px;margin:0}
+#mjHome #mjPublishPreset{min-height:40px;font-size:14px;margin-top:6px}
+#mjHome #mjJoinForm{margin-top:8px}
+#mjHome .mj-message:empty{display:none}
+#mjHome .mj-presets-panel{margin-top:14px}
+.editorial-word:not(.in-word-room) .game-main{max-width:920px}
+.editorial-word:not(.in-word-room) .word-hero{min-height:0;margin:0 0 14px;border-radius:12px;overflow:hidden}
+.editorial-word:not(.in-word-room) .word-hero-copy{padding:16px 22px 24px}
+.editorial-word:not(.in-word-room) .word-hero h1{font-size:40px;margin:9px 0}
+.editorial-word:not(.in-word-room) .word-hero p{font-size:15px;max-width:none;margin:0}
+.editorial-word #gameLobby:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0;margin:0;align-items:start}
+.editorial-word #gameLobby .word-create{background:var(--surface);border-radius:10px;padding:16px;border:1px solid var(--border)}
+#gameLobby .word-create label,#gameLobby .word-rules summary{font-size:17px}
+#gameLobby .word-create-controls{margin:8px 0;gap:8px}
+#gameLobby .word-create-controls :is(select,#gameCreate){min-height:46px;font-size:16px}
+#gameLobby .word-rules{grid-column:1/-1;margin:0;padding:0}
+#gameLobby .word-rules summary{padding:10px 0}
+@media(max-width:760px){
+ .landlord-page:not(.ll-in-room) .ll-shell,.draw-page:not(.in-draw-room) .draw-main,.mahjong-page #mjHome{padding-inline:13px;margin-top:2px}
+ :is(.draw-page,.landlord-page) .hall-hero,.mahjong-page #mjHome .mj-intro{height:104px;margin-bottom:12px;padding:12px 14px}
+ :is(.draw-page,.landlord-page) .hall-hero-copy,.mahjong-page #mjHome .mj-intro-copy{max-width:80%;z-index:1}
+ :is(.draw-page,.landlord-page) .hall-hero-copy p:last-child,.mahjong-page #mjHome .mj-intro-copy>p:last-of-type{font-size:13px}
+ .mahjong-page #mjHome .mj-intro-art img{max-height:85px}
+ .mahjong-page #mjHome .mj-intro-art{opacity:.75}
+ .hall-home .hall-section-heading h2,.mahjong-page #mjHome .mj-section-head h2{font-size:16px}
+ .landlord-page .ll-shell .hall-action,.draw-page .hall-mode-picker label{min-height:0;padding:12px 10px;gap:4px}
+ .hall-home :is(.hall-mode-icon,.hall-action-icon){display:none}
+ .hall-home .hall-action strong,.draw-page .hall-mode-content strong{font-size:16px}
+ .hall-home .hall-action small,.draw-page .hall-mode-content small{font-size:12px;line-height:1.5}
+ .hall-home .hall-mode-picker input{top:12px}
+ .hall-home .hall-utility-grid{gap:10px;margin-top:10px}
+ .hall-home .hall-recent,.hall-home .hall-join,.mahjong-page #mjHome .mj-panel{padding:12px}
+ #mjHome .mj-create-panel>p{display:none}
+ #mjHome .mj-home-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ #mjHome .mj-side-panels{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+ #mjHome .house-rules>summary{font-size:13px;padding:9px 6px}
+ .editorial-word:not(.in-word-room) .game-main{margin-top:10px;padding-inline:13px}
+ .editorial-word:not(.in-word-room) .word-hero-copy{padding:8px 14px 16px;background:linear-gradient(90deg,#571909bd,transparent 96%)}
+ .editorial-word:not(.in-word-room) .word-hero h1{font-size:30px;margin:5px 0}
+ .editorial-word:not(.in-word-room) .word-hero p{font-size:13px}
+ .editorial-word #gameLobby:not([hidden]){grid-template-columns:minmax(0,1fr);gap:10px}
+ .editorial-word #gameLobby .word-create{padding:12px}
+ #gameLobby .word-create small{font-size:12px}
+}
+@media(max-height:640px) and (max-width:760px){
+ :is(.draw-page,.landlord-page) .hall-hero,.mahjong-page #mjHome .mj-intro{height:70px;margin-bottom:7px}
+ :is(.draw-page,.landlord-page) .hall-hero-copy p:last-child,.mahjong-page #mjHome .mj-intro-copy>p:last-of-type,.hall-start>.hall-section-heading,#drawLobby>.hall-section-heading,#gameLobby .word-create small{display:none}
+ .editorial-word:not(.in-word-room) .word-hero-copy{padding:6px 12px}
+ .editorial-word:not(.in-word-room) .word-hero p{display:none}
+}
+
+/* Community: show the feed before secondary filters. */
+.plaza-page .browse-community{margin-top:12px;max-width:1100px}
+.browse-community .plaza-hero{display:block;padding:0;margin:0 0 12px}
+.browse-community .plaza-hero .community-welcome{display:flex;align-items:stretch;justify-content:space-between;gap:10px;margin:0 0 10px;padding:0;border-radius:10px;overflow:hidden;background:var(--surface)}
+.browse-community .community-welcome .chibi-copy{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:1;padding:12px 18px}
+.browse-community .plaza-hero .chibi-copy h1{font-size:clamp(23px,3vw,34px);margin:0;line-height:1.2}
+.browse-community .chibi-copy p,.browse-community .chibi-figure figcaption{display:none}
+.browse-community .community-welcome .chibi-figure{width:32%;height:92px;min-height:0;margin:0;border:0;box-shadow:none}
+.browse-community .chibi-figure img{width:100%;height:100%;object-fit:cover}
+.browse-community #startDiscussion{margin:0;min-height:44px;padding:7px 14px;font-size:15px}
+.browse-community .plaza-topic{display:flex;align-items:center;justify-content:start;gap:14px;margin:0;padding:7px 14px}
+.browse-community .plaza-topic strong{font-size:16px;flex:1}
+.browse-community .plaza-topic button{flex:none;min-height:40px}
+.browse-community #communitySections,.browse-community #plazaCategories{margin:0;gap:6px}
+.browse-community .more-filters{margin:4px 0}
+.browse-community .more-filters summary{font-size:14px;cursor:pointer;padding:10px 0;font-weight:650}
+.browse-community .plaza-tools{margin:0 0 8px;gap:8px}
+@media(max-width:760px){
+ .plaza-page .browse-community{padding-inline:12px;margin-top:6px}
+ .browse-community .community-welcome .chibi-figure,.browse-community .plaza-topic>span{display:none}
+ .browse-community .community-welcome .chibi-copy{padding:6px 10px}
+ .browse-community .plaza-topic{padding:5px 10px;gap:8px}
+ .browse-community .plaza-topic strong{font-size:14px}
+ .browse-community #communitySections{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .browse-community #communitySections button{padding:5px 0;min-height:42px;font-size:clamp(12px,3.5vw,14px)}
+ .browse-community .plaza-tools .plaza-sort button{min-height:40px;font-size:13px;padding:6px 8px}
+}
+/* More legible action states without covering the table or the drawing surface. */
+.landlord-page .ll-controls{gap:clamp(6px,1.4vw,13px)}
+.landlord-page .ll-controls button{padding-inline:clamp(8px,2vw,20px);min-width:clamp(60px,9vw,88px)}
+.landlord-page .ll-controls button:disabled{opacity:.56}
+.landlord-page #llReset{background:#133d41;color:#e9fff8;box-shadow:none;border-color:#88b5b4}
+#mjHand .same-tile{filter:drop-shadow(0 -3px 0 #f6c25c)}
+#mjHand button[aria-pressed=true]{outline:2px solid #ffc458;outline-offset:-1px}
+#drawColors .brush-eraser{display:grid;place-items:center;font-size:12px;font-weight:800;color:#30352d;line-height:1;padding:0}
+#drawColors .brush-eraser::before,#drawColors .brush-eraser::after{display:none}
+.editorial-word #gameRoom[data-phase=playing] .game-word-card[data-ready=true]{box-shadow:inset 0 -4px #568665}
+.editorial-word #gameRoom[data-locked=true] #gameOtherCard[data-ready=false]{outline:2px dashed var(--accent);outline-offset:-2px}
+.editorial-word #gameRoom .word-room-actions{display:flex;justify-content:flex-end}
+.editorial-word #gameRoom .word-room-actions #gameEnd{min-height:40px;font-size:14px}
+
+
+#mjRivers .mj-river-tile.same-tile{outline:2px solid #ffd24a;outline-offset:-2px;filter:brightness(1.12) sepia(.4)}
+#drawTools:has(.brush-widths) label[for=drawSize]{display:none}
+#drawTools .brush-widths{display:flex;min-width:0;flex:1;max-width:290px;gap:3px}
+#drawTools .brush-widths button{display:grid;place-items:center;flex:1;min-width:0;min-height:44px;margin:0;padding:2px 0 3px;border-radius:6px;background:var(--surface);color:var(--text);border:1px solid var(--border);font-size:12px;cursor:pointer}
+#drawTools .brush-widths button::before{content:"";width:20px;height:var(--weight);border-radius:12px;background:currentColor;align-self:center}
+#drawTools .brush-widths button[aria-pressed=true]{background:#204537;color:white;border-color:#204537}
+#drawTools #drawClear{color:#ac3e2e;background:#fff1eb}
+@media(max-width:760px){
+ #drawTools .brush-widths{max-width:none}
+ .draw-immersive #drawTools :is(#drawClear,#drawUndo){padding:0 6px}
+ .plaza-page>.plaza-header #btnAccount{max-width:114px}
+ #mjHome .mj-create-panel #mjCreate button[type=submit]{padding-block:8px;min-height:46px}
+ #mjHome .mj-create-panel #mjPublishPreset{min-height:37px;padding-block:5px}
+ #mjHome .mj-create-panel #mjCreate{gap:0}
+ #mjHome .mj-intro-art .mj-host-one,#mjHome .mj-intro-art .mj-host-two{max-height:76px}
+ .browse-community #plazaSearch{margin-top:8px}
+}
+@media(max-width:760px) and (max-height:640px){
+ #mjHome .mj-intro-art img{display:none}
+ #mjHome .mj-create-panel,#mjHome .mj-join-panel{padding-block:8px}
+}
+@media(min-width:761px){
+ .browse-community #plazaSearch{width:min(42%,380px)}
+ .browse-community #plazaSearch input{max-width:none}
+ .editorial-word #gameLobby .quick-join{height:100%}
+ .editorial-word #gameLobby .quick-join div{flex-direction:column}
+ .editorial-word #gameLobby .quick-join button{min-height:46px}
+ .editorial-word #gameLobby .quick-join label{font-size:17px}
+}
+@media(max-height:380px) and (orientation:landscape){
+ body.editorial-home #wallIndex:not([hidden]){top:116px;bottom:66px}
+}
+
+
+.browse-community #discussionList .discussion-item{padding:16px 18px;border-radius:10px;margin:0 0 12px;box-shadow:none}
+#discussionList .discussion-item:has(.community-photo){display:grid;grid-template-columns:minmax(0,1fr) clamp(100px,16vw,175px);column-gap:18px;align-items:center}
+#discussionList .discussion-item>*{grid-column:1}
+#discussionList .discussion-item .discussion-media-link:has(img){grid-column:2;grid-row:1/5;margin:0;display:block;width:100%}
+#discussionList .discussion-media-link img.community-photo{width:100%;height:auto;aspect-ratio:1.48;object-fit:cover;margin:0;border-radius:7px}
+#discussionList .discussion-item .discussion-title{font-size:19px;line-height:1.45;margin:8px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#discussionList .discussion-item .discussion-excerpt{font-size:15px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#discussionList .discussion-item .discussion-footer{padding-top:6px;margin-top:6px;gap:6px}
+#discussionList .discussion-item .discussion-footer a{min-height:36px;display:inline-flex;align-items:center}
+@media(max-width:760px){
+ .browse-community #discussionList .discussion-item{padding:11px 12px}
+ #discussionList .discussion-item:has(.community-photo){grid-template-columns:minmax(0,1fr) 78px;column-gap:9px}
+ #discussionList .discussion-item .discussion-media-link:has(img){grid-row:2/4}
+ #discussionList .discussion-media-link img.community-photo{aspect-ratio:1}
+ #discussionList .discussion-item .discussion-title{font-size:16px;-webkit-line-clamp:3}
+ #discussionList .discussion-item :is(.discussion-meta,.discussion-footer){grid-column:1/-1}
+ #discussionList .discussion-item .discussion-footer{margin-top:5px;padding-top:2px}
+}
+#llTable.is-my-turn #llTurnStatus{clip-path:inset(50%)}
+#llTable.is-my-turn #llSelf{max-width:calc(50% - 170px)}
+#llTable.is-my-turn #llClockLabel{color:#ffde82}
+@media(max-width:365px) and (orientation:portrait),(max-height:365px) and (orientation:landscape){
+ #llTable.is-my-turn #llSelf{max-width:calc(50% - 138px)}
+ #llTable .ll-controls button{min-width:55px;padding-inline:7px}
+}
+#gameRoom .word-context{min-height:0;padding:10px 12px}
+#gameRoom .word-clues{min-height:0;margin-top:5px}
+#gameRoom .word-clues strong{min-height:52px;padding:7px}
+#gameRoom #gameTip:empty{display:none}
+#gameRoom .game-room-heading{margin-bottom:10px}
+.editorial-word.in-word-room .word-feedback{display:none}
+#gameRoom .game-submit-row input{font-size:16px;scroll-margin-bottom:110px}
+@media(max-height:660px) and (max-width:760px){
+ #gameRoom .word-context{padding:6px 9px}
+ #gameRoom .word-clues strong{min-height:36px}
+}
+

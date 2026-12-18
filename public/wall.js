@@ -34,9 +34,51 @@
     }
   }
   document.addEventListener('sj:appearance-change',()=>{for(const lane of lanes)for(const entry of lane.items){const avatar=entry.element.querySelector('.wall-avatar');if(lightweight()){avatar.replaceChildren();avatar.textContent=icons[entry.post.theme]||'✦';}else if(entry.post.media&&entry.post.media_type==='image'&&!avatar.querySelector('img')){const image=document.createElement('img');image.alt='';image.src='/uploads/'+encodeURIComponent(entry.post.media);image.loading='lazy';avatar.replaceChildren(image);}}changeBackground();configureBackground();});
+  const browse=document.getElementById('wallBrowse'),index=document.getElementById('wallIndex');
+  const results=document.getElementById('wallResults'),search=document.getElementById('wallSearch');
+  let browsing=false;
+  function showList() {
+    if(!browsing)return;
+    const q=search.value.trim().toLowerCase();
+    const posts=pool.filter(p=>!q||[p.name,p.text,p.title].some(v=>v?.toLowerCase().includes(q))).sort((a,b)=>b.id-a.id);
+    document.getElementById('wallCount').textContent=posts.length+' 条';
+    const existing=new Map([...results.children].map(node=>[node.dataset.key,node]));
+    for(const [i,p] of posts.entries()){
+      const key=String(p.id);
+      let link=existing.get(key);
+      if(!link){
+        link=document.createElement('a');
+        link.className='card-link';
+        link.href='/post/'+key;
+        link.dataset.key=key;
+        link.append(document.createElement('small'),document.createElement('span'));
+      }
+      link.firstChild.textContent=(p.name||'匿名小伙伴')+' · '+(THEMES[p.theme]?.label||'分享');
+      link.lastChild.textContent=p.text||p.title||'查看帖子';
+      if(results.children[i]!==link)results.insertBefore(link,results.children[i]||null);
+      existing.delete(key);
+    }
+    for(const node of existing.values())node.remove();
+    if(!posts.length)results.textContent=q?'没找到匹配的弹幕，换个词试试。':'当前分区还没有弹幕。';
+    else if(results.firstChild?.nodeType===3)results.firstChild.remove();
+  }
+  browse?.addEventListener('click',()=>{
+    browsing=!browsing;
+    index.hidden=!browsing;
+    area.inert=browsing;
+    document.body.classList.toggle('wall-list-mode',browsing);
+    browse.setAttribute('aria-pressed',String(browsing));
+    browse.textContent=browsing?'看弹幕':'看列表';
+    if(browsing){showList();index.scrollTop=0;}
+    updateControl();
+  });
+  search?.addEventListener('input',()=>{showList();index.scrollTop=0;});
+  index?.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!search.value){browse.click();browse.focus();}
+  });
   let manualPaused=reduce.matches;
   const wallInUse=()=>!document.hidden&&!pageSuspended&&wallVisible&&!document.body.classList.contains('sj-image-open')&&!(innerWidth<=760&&document.body.classList.contains('reader-expanded'));
-  const stopped=()=>manualPaused||!wallInUse();
+  const stopped=()=>browsing||manualPaused||!wallInUse();
   const updateControl=()=>{
     const label=manualPaused?'播放弹幕':'暂停弹幕';
     toggle.textContent=(manualPaused?'▶ ':'Ⅱ ')+label;
@@ -87,7 +129,7 @@
     let maxHeight=portrait()?(illustrated?42:60):mobile?44:46;for(const lane of lanes)for(const entry of lane.items){const summary=SJWallText.summary(entry.post);entry.element.querySelector('.wall-text').textContent=portrait()?summary.text:entry.post.text;entry.element.querySelector('.wall-meta').textContent=(entry.post.name||'小伙伴')+' · '+(portrait()?summary.kind:(THEMES[entry.post.theme]?.label||'分享'));entry.width=entry.element.getBoundingClientRect().width;maxHeight=Math.max(maxHeight,entry.element.getBoundingClientRect().height);}
     const reading=mobile&&document.body.classList.contains('has-open-post');
     const intro=document.querySelector('.wall-intro'),introBottom=intro?intro.getBoundingClientRect().bottom-area.getBoundingClientRect().top+14:0;
-    const top=reading?126:Math.max(illustrated?142:mobile?216:218,introBottom),bottom=reading?(document.getElementById('postReader')?.getBoundingClientRect().height||0)+16:illustrated?84:mobile?105:100;
+    const top=reading?126:Math.max(illustrated?88:mobile?216:218,introBottom),bottom=reading?(document.getElementById('postReader')?.getBoundingClientRect().height||0)+16:illustrated?84:mobile?105:100;
     const usable=Math.max(44,h-top-bottom);
     const count=Math.max(1,Math.min(pool.length,mobile?6:7,Math.floor(usable/(portrait()?maxHeight+18:mobile?68:76))));
     const spacing=usable/count;
@@ -138,6 +180,7 @@
     const retained=pool.filter(p=>incoming.has(p.id)).map(p=>incoming.get(p.id));
     const known=new Set(retained.map(p=>p.id));
     pool=[...retained,...shuffle([...incoming.values()].filter(p=>!known.has(p.id)))];
+    showList();
     cursor=Math.max(0,pool.findIndex(p=>p.id===nextId));
     const byId=new Map(pool.map(p=>[p.id,p]));
     for(const lane of lanes){lane.items=lane.items.filter(entry=>{if(byId.has(Number(entry.element.dataset.postId)))return true;entry.release?.();entry.element.remove();return false;});}
@@ -151,6 +194,7 @@
   startBgSlideshow=()=>{};
   spawnDanmaku=post=>{
     if(!pool.some(p=>p.id===post.id))pool.push(post);
+    showList();
     if(!lanes.length){layout();return;}
     const playing=lanes.filter(l=>l.active),lane=playing[cursor%playing.length];
     if(!lane)return;

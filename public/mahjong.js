@@ -159,6 +159,17 @@
   const advancedRules=el('details','mj-advanced'),advancedSummary=el('summary','','自定义更多家规');
   advancedSummary.append(el('small','','计分 · 杠分 · 胡牌细则'));
   advancedRules.append(advancedSummary,...[...$('mjCreateRules').children].slice(1));$('mjCreateRules').append(advancedRules);
+
+  const ruleBox=$('mjCreateRules').closest('details');
+  function previewRules(){
+    $('rulePreview').textContent=[...$('mjCreateRules').firstElementChild.querySelectorAll('select')].map(s=>s.selectedOptions[0].textContent).join(' · ');
+  }
+  previewRules();
+  ruleBox.addEventListener('change',previewRules);
+  ruleBox.addEventListener('toggle',()=>{ruleBox.querySelector('summary b').textContent=ruleBox.open?'收起':'改规则';});
+  ruleBox.addEventListener('invalid',event=>{
+    for(let d=event.target.closest('details');d;d=d.parentElement.closest('details'))d.open=true;
+  },true);
   function message(text=''){const id=room?'mjTableMessage':'mjMessage';$(id).textContent=text;}
   async function api(route='',data){
     const revision=epoch,controller=new AbortController();controllers.add(controller);const timeout=setTimeout(()=>controller.abort(),12000);
@@ -206,8 +217,14 @@
   function controls(){
     for(const b of document.querySelectorAll('[data-mj-mutate]'))b.disabled=busy;$('mjSaveRules').disabled=busy;$('mjJoinInvite').disabled=busy||!preview?.canJoin;
     const can=!!room?.actions.discard&&selected!==null&&room.hand.includes(selected);$('mjDiscard').disabled=busy||!can;$('mjDiscard').textContent=busy&&can?'正在出牌…':can?'打出 '+name(selected):'选择手牌';$('mjHand').setAttribute('aria-busy',String(busy));
-    for(const b of $('mjHand').children){const active=selected!==null&&Number(b.dataset.index)===selectedIndex;b.disabled=busy||!room?.actions.discard;b.setAttribute('aria-pressed',String(active));b.classList.toggle('is-pending',busy&&active);}
-    $('mjSelection').textContent=selected!==null?'已选 '+name(selected):'点选手牌 · 点牌河可放大';
+    for(const b of $('mjHand').children){const active=selected!==null&&Number(b.dataset.index)===selectedIndex;b.disabled=busy||!room?.actions.discard;b.setAttribute('aria-pressed',String(active));b.classList.toggle('is-pending',busy&&active);b.classList.toggle('same-tile',selected!==null&&!active&&Number(b.dataset.tile)===selected);}
+    let seen=0;
+    for(const t of $('mjRivers').querySelectorAll('.mj-river-tile')){
+      const same=selected!==null&&Number(t.dataset.tile)===selected;
+      t.classList.toggle('same-tile',same);
+      if(same)seen++;
+    }
+    $('mjSelection').textContent=selected!==null?'已选 '+name(selected)+' · 牌河 '+seen+' 张':'点选手牌 · 点牌河可放大';
   }
   function meldNode(m,small=false){const d=el('span',small?'':'mj-meld');for(let i=0;i<(m.type==='pong'?3:4);i++)d.append(tile(m.tile,m.tile===null));if(!small)d.append(el('small','',m.type==='pong'?'碰':m.type==='an'?'暗杠':m.type==='bu'?'补杠':'明杠'));return d;}
   function portraitIndex(player){

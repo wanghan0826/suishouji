@@ -91,8 +91,26 @@
   canvas.addEventListener('pointermove',e=>{if(!path||e.pointerId!==path.pointer||!isArtist())return;e.preventDefault();const next=point(e),previous=pendingPoints.at(-1);if(previous&&next[0]===previous[0]&&next[1]===previous[1])return;line({color:path.color,size:path.size,points:[previous||next,next]});pendingPoints.push(next);if(pendingPoints.length>=100)enqueue();else if(!flushTimer)flushTimer=setTimeout(()=>enqueue(),100);});
   function end(e){if(!path||e.pointerId!==path.pointer)return;enqueue(true);path=null;pendingPoints=[];}
   canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);canvas.addEventListener('lostpointercapture',end);
-  for(const color of COLORS){const button=make('button',undefined,'draw-color');button.type='button';button.style.setProperty('--brush',color);button.setAttribute('aria-label',color==='#ffffff'?'橡皮':'画笔颜色 '+color);button.setAttribute('aria-pressed',String(color===brushColor));button.onclick=()=>{brushColor=color;for(const b of $('drawColors').children)b.setAttribute('aria-pressed',String(b===button));};$('drawColors').append(button);}
-  $('drawSize').onchange=()=>brushSize=Number($('drawSize').value);$('drawUndo').onclick=()=>action('undo',{round:room.round,epoch:room.turn.epoch});$('drawClear').onclick=()=>{if(confirm('清空本轮画板？已经同步的笔迹也会被清除。'))action('clear',{round:room.round,epoch:room.turn.epoch});};
+  for(const color of COLORS){const button=make('button',undefined,'draw-color');button.type='button';button.style.setProperty('--brush',color);button.setAttribute('aria-label',color==='#ffffff'?'橡皮':'画笔颜色 '+color);button.setAttribute('aria-pressed',String(color===brushColor));if(color==='#ffffff'){button.textContent='擦';button.title='橡皮擦';button.classList.add('brush-eraser');}button.onclick=()=>{brushColor=color;for(const b of $('drawColors').children)b.setAttribute('aria-pressed',String(b===button));};$('drawColors').append(button);}
+  const widths=make('div',undefined,'brush-widths');
+  widths.setAttribute('role','group');
+  widths.setAttribute('aria-label','画笔粗细');
+  const sizeSelect=$('drawSize');
+  function updateWidth(){
+    brushSize=Number(sizeSelect.value);
+    for(const button of widths.children)button.setAttribute('aria-pressed',String(button.value===sizeSelect.value));
+  }
+  for(const option of sizeSelect.options){
+    const button=make('button',option.textContent);
+    button.type='button';button.value=option.value;
+    button.style.setProperty('--weight',Math.max(2,Number(option.value)/2)+'px');
+    button.onclick=()=>{sizeSelect.value=option.value;updateWidth();};
+    widths.append(button);
+  }
+  sizeSelect.parentElement.after(widths);
+  sizeSelect.onchange=updateWidth;
+  updateWidth();
+  $('drawUndo').onclick=()=>action('undo',{round:room.round,epoch:room.turn.epoch});$('drawClear').onclick=()=>{if(confirm('清空本轮画板？已经同步的笔迹也会被清除。'))action('clear',{round:room.round,epoch:room.turn.epoch});};
   $('drawCreate').onclick=()=>action('create',{mode:document.querySelector('[name=drawMode]:checked').value,canvasHeight:Math.max(480,Math.min(1600,Math.round(960*(innerHeight-280)/innerWidth)))});$('drawEnd').onclick=()=>{if(confirm('结束这个自由画室？本轮不计分，已结算积分保留。'))action('close');};$('drawLogin').onclick=login;$('drawJoinButton').onclick=()=>action('join');$('drawStart').onclick=()=>action('start');$('drawNext').onclick=()=>action('next',{round:room.round});$('drawSkip').onclick=()=>{const round=room.round;if(confirm('跳过本轮？本轮所有人都不加分。'))action('skip',{round});};$('drawLeave').onclick=()=>{if(confirm(room?.phase==='playing'?(room.mode==='studio'?(room.hostId===userId?'你是画者，离开将结束画室。确认离开？':'确认离开画室？可以通过邀请链接再次加入。'):'离开会取消本轮计分，且本局开始后无法重新加入。确认离开？'):'确认离开这个画室？'))action('leave');};$('drawNew').onclick=()=>{clearPrivate();token=null;history.pushState(null,'','/draw');$('drawLobby').hidden=false;$('drawCreate').hidden=false;load();};
   $('drawNicknameOpen').onclick=()=>{const mine=room?.members.find(m=>m.id===userId);if(!mine||busy)return;$('drawNicknameInput').value=mine.name;$('drawNicknameIdentity').textContent='你的固定序号：'+(mine.seat+1)+'号';$('drawNicknameError').textContent='';$('drawNicknameDialog').showModal();$('drawNicknameInput').focus();$('drawNicknameInput').select();};
   $('drawNicknameCancel').onclick=()=>$('drawNicknameDialog').close();

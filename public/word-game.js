@@ -42,6 +42,8 @@
   $('gameOwnCard').dataset.ready=String(!!room.ownWord);
   $('gameOtherCard').dataset.ready=String(room.partnerReady);
   $('gamePlayers').hidden=!active;
+  $('gameRoom').dataset.phase=room.status;
+  $('gameRoom').dataset.locked=String(!!room.ownWord);
   $('gameForm').hidden=!active||!!room.ownWord;
   $('gameWord').disabled=!active||!!room.ownWord;
   if(previous?.round!==room.round||room.ownWord){$('gameWord').value='';wordError='';}

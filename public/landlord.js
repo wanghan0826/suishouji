@@ -258,9 +258,9 @@
       button.setAttribute('aria-pressed',String(selected.has(Number(button.dataset.card))));
     }
     for (const button of $('llControls').children) {
-      button.disabled = busy || (button.id === 'llPlay' && !selected.size);
+      button.disabled = busy || (['llPlay','llReset'].includes(button.id) && !selected.size);
     }
-    $('llSelectHelp').textContent = selected.size ? '已选 '+selected.size+' 张 · 点选可取消' : playing ? '点选或划过手牌，再点出牌' : '等待其他牌友出牌';
+    $('llSelectHelp').textContent = selected.size ? '已选 '+selected.size+' 张 · 重选可全部取消' : room?.phase==='bidding' ? '叫到 3 分即成为地主' : playing ? '点选或划过手牌，再点出牌' : '等待其他牌友出牌';
   }
 
   // Hit testing uses screen coordinates, so swiping also works in the CSS-rotated view.
@@ -320,7 +320,7 @@
     $('llLastTitle').textContent = tablePlay
       ? room.seats[tablePlay.seat].name + ' · ' + shapes[tablePlay.shape.kind]
       : bidding ? room.redeal ? '三家都不叫，已重新发牌' : '叫 3 分直接成为地主' : '新一轮 · 领出任意合法牌型';
-    $('llClockLabel').textContent = bidding ? '叫分' : '出牌';
+    $('llClockLabel').textContent = (turn===me?'请':'')+(bidding ? '叫分' : '出牌');
     const myTurn = turn === me;
     $('llTurnStatus').textContent = myTurn ? (bidding ? '轮到你叫分' : '轮到你出牌') : '等 '+room.seats[turn].name+(bidding?' 叫分':' 出牌');
     $('llSelf').replaceChildren(chibiAvatar(room.seats[me]),node('span','ll-self-name',room.seats[me].name + ' · ' + (room.landlord === null ? '待定' : room.landlord === me ? '地主' : '农民') + ' · ' + room.hand.length + ' 张'));
@@ -336,7 +336,9 @@
         buttons.push(action(score+' 分',() => operate('bid',{score}),score === 3 ? 'll-primary' : ''));
       }
     } else if (myTurn) {
-      buttons.push(action('提示',showHint));
+      const reset=action('重选',()=>{ selected.clear(); setControls(); });
+      reset.id='llReset';
+      buttons.push(reset,action('提示',showHint));
       if (room.canPass) buttons.push(action('不出',() => operate('pass')));
       const play = action('出牌',() => operate('play',{cards:[...selected]}),'ll-primary');
       play.id = 'llPlay';
