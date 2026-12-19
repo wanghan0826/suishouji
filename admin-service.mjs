@@ -1,3 +1,4 @@
+import {readDashboard} from './scripts/admin-dashboard.mjs';
 import {ensureWallTitles,attachWallTitles} from './scripts/wall-titles.mjs';
 import {ensurePostHearts,readPostHeartPeople} from './scripts/post-hearts.mjs';
 import {ensureCommunity,channelFilter} from './scripts/community.mjs';
@@ -118,6 +119,7 @@ export function createAdminService({db,dataDir,publicDir,origin='https://example
       }
       if(p==='/api/admin/invitations'&&req.method==='GET'){json(res,200,readInvitationAnalytics(db));return true;}
       if(p==='/api/admin/analytics'&&req.method==='GET'){json(res,200,readAnalytics(db));return true;}
+      if(p==='/api/admin/dashboard'&&req.method==='GET'){json(res,200,readDashboard(db));return true;}
       if(p==='/api/admin/overview'&&req.method==='GET'){
         const start=Date.parse(chinaDate()+'T00:00:00+08:00');
         const scalar=(q,...args)=>Number(db.prepare(q).get(...args).n);

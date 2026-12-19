@@ -9,7 +9,7 @@
   const toast=text=>{clearTimeout(toastTimer);$('toast').textContent=text;$('toast').classList.add('show');toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3000);};
   let likesRevision=0,likesPost=null,likesBefore=null,likesBusy=false;
   function clearLikes(){likesRevision++;likesPost=null;likesBefore=null;likesBusy=false;for(const id of ['adminLikesList','adminLikesCount','adminLikesLegacy','adminLikesStatus'])$(id).replaceChildren();}
-  function showLogin(){clearLikes();if($('adminLikesDialog').open)$('adminLikesDialog').close();csrf='';requestId++;resetFeedbackEditor();$('adminFeedbackList').replaceChildren();$('feedbackNotice').textContent='查看游戏建议 →';$('growthData').hidden=true;$('growthStatus').textContent='';$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('password').value='';}
+  function showLogin(){resetOverview();$('assistantKey').value='';clearLikes();if($('adminLikesDialog').open)$('adminLikesDialog').close();csrf='';requestId++;resetFeedbackEditor();$('adminFeedbackList').replaceChildren();$('feedbackNotice').textContent='查看游戏建议 →';$('growthData').hidden=true;$('growthStatus').textContent='';$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('password').value='';}
   function openLikes(id){clearLikes();likesPost=id;$('adminLikesTitle').textContent='帖子 #'+id+' · 点赞名单';$('adminLikesMore').hidden=true;if(!$('adminLikesDialog').open)$('adminLikesDialog').showModal();loadLikes();}
   async function loadLikes(){if(likesBusy||!likesPost||!csrf)return;likesBusy=true;const version=likesRevision,account=csrf,id=likesPost,before=likesBefore;$('adminLikesMore').disabled=true;$('adminLikesStatus').textContent='正在加载…';
     try{const data=await api('posts/'+id+'/likes'+(before?'?before='+before:''));if(version!==likesRevision||account!==csrf||!$('adminLikesDialog').open)return;$('adminLikesCount').textContent=data.accountHearts+' 位用户点赞';$('adminLikesLegacy').textContent=data.legacyHearts?'另有 '+data.legacyHearts+' 次历史点赞未记录账号，无法展示名单。':'';for(const item of data.items){const a=node('a','','@'+item.username);a.href='/u/'+encodeURIComponent(item.username);a.target='_blank';a.rel='noopener';$('adminLikesList').append(a);}likesBefore=data.nextBefore;$('adminLikesMore').hidden=!likesBefore;$('adminLikesMore').textContent='加载更多';$('adminLikesStatus').textContent=data.accountHearts?'':'还没有账号点赞。';}
@@ -40,14 +40,191 @@
     return new Promise(resolve=>{let done=false;const finish=value=>{if(done)return;done=true;$('confirmDialog').close();$('confirmDialog').removeEventListener('cancel',cancel);resolve(value);};const cancel=e=>{e.preventDefault();finish(false);};$('cancelConfirm').onclick=()=>finish(false);$('acceptConfirm').onclick=()=>finish(true);$('confirmDialog').addEventListener('cancel',cancel);});
   }
   function recentItem(post){const item=node('div','recent-item');item.append(mediaElement(post,'recent-media'));const copy=node('div','recent-copy');copy.append(node('p','',post.text.split(/[\r\n]/)[0]),node('small','',(post.name||'匿名小伙伴')+' · '+(themes[post.theme]||'分享')+' · '+fmt(post.created_at)));const button=node('button','text-button','查看 →');button.onclick=()=>details(post);item.append(copy,button);return item;}
+  // One snapshot backs the KPI cards, trends, detail table and export.
+  const metricNames={visitors:'访客',views:'浏览量',registrations:'新增账号',players:'实际玩家'};
+  const notes={visitors:'按浏览器每日去重',views:'同页 30 秒内合并',registrations:'按创建日期，含导入账号',players:'按账号跨游戏去重'};
+  const num=n=>n==null?'—':n.toLocaleString('zh-CN');
+  const dateLabel=s=>s.slice(5).replace('-','/');
+  const svgNode=(tag,attrs={},text)=>{
+    const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);
+    if(text!=null)e.textContent=text;
+    return e;
+  };
+  let dash=null,metric='visitors',span=7,rankDays=7,selectedDay=-1;
+  function resetOverview(){
+    dash=null;
+    $('dashBody').hidden=true;
+    $('snapshot').textContent='正在读取数据…';
+    $('feedbackNotice').textContent='查看游戏建议 →';
+    for(const id of ['allAccounts','statPosts','statImages','statComments','statToday'])$(id).textContent='—';
+    for(const id of ['chartCanvas','dailyRows','gameRanks','growthBarList'])$(id).replaceChildren();
+    for(const el of document.querySelectorAll('.metric')){
+      el.querySelector('strong').textContent='—';
+      el.querySelector('small').textContent='昨日全天 —';
+      el.querySelector('.spark').replaceChildren();
+    }
+  }
+  function cards(){
+    const today=dash.trend.at(-1),yesterday=dash.trend.at(-2);
+    for(const el of document.querySelectorAll('.metric')){
+      const key=el.dataset.metric;
+      el.setAttribute('aria-pressed',String(key===metric));
+      el.querySelector('strong').textContent=num(today[key]);
+      el.querySelector('small').textContent='昨日全天 '+num(yesterday[key]);
+      const last=dash.trend.slice(-7).map(d=>d[key]),max=Math.max(1,...last);
+      const spark=el.querySelector('.spark');
+      spark.replaceChildren();
+      const points=last.flatMap((n,i)=>n==null?[]:[(3+14*i)+','+(32-27*n/max)]);
+      if(points.length) spark.append(svgNode('polyline',{points:points.join(' '),stroke:'currentColor','stroke-width':2.5,fill:'none','stroke-linejoin':'round','stroke-linecap':'round'}));
+    }
+  }
+  const rowsForSpan=()=>dash.trend.slice(-span);
+  function showDay(index){
+    selectedDay=index;
+    const r=rowsForSpan()[index];
+    $('chartReadout').textContent=dateLabel(r.day)+(index===span-1?' 今天':'')+'   '+(r[metric]==null?'未记录':num(r[metric]));
+    const marker=$('chartCanvas').querySelector('.marker');
+    const dot=$('chartCanvas').querySelectorAll('.day-point')[index];
+    if(!dot)return;
+    marker.setAttribute('x1',dot.getAttribute('cx'));
+    marker.setAttribute('x2',dot.getAttribute('cx'));
+    for(const c of $('chartCanvas').querySelectorAll('.day-point'))c.classList.toggle('current',c===dot);
+    $('chartCanvas').setAttribute('aria-valuenow',index+1);
+    $('chartCanvas').setAttribute('aria-valuetext',$('chartReadout').textContent);
+  }
+  function drawChart(){
+    if(!dash||view!=='overview')return;
+    const rows=rowsForSpan(),root=$('chartCanvas');
+    const w=Math.max(root.clientWidth,240),h=180,pad=42,step=(w-pad-18)/(span-1);
+    const valid=rows.filter(r=>r[metric]!=null);
+    const peak=valid.reduce((best,r)=>!best||r[metric]>=best[metric]?r:best,null);
+    const max=Math.max(4,peak?.[metric]||0);
+    const unit=10**Math.floor(Math.log10(max/4));
+    const tick=Math.ceil(max/(4*unit))*unit;
+    const svg=svgNode('svg',{viewBox:'0 0 '+w+' '+h,'aria-hidden':'true'});
+    const defs=svgNode('defs'),grad=svgNode('linearGradient',{id:'graphFill',x1:0,y1:0,x2:0,y2:1});
+    grad.append(svgNode('stop',{offset:'0%','stop-color':'currentColor','stop-opacity':.23}),svgNode('stop',{offset:'100%','stop-color':'currentColor','stop-opacity':.015}));
+    defs.append(grad);svg.append(defs);
+    for(let n=0;n<=4;n++){
+      const y=150-n*34,qty=tick*n;
+      svg.append(svgNode('line',{x1:pad,x2:w-18,y1:y,y2:y,class:'guide'}),
+        svgNode('text',{x:pad-7,y:y+4,'text-anchor':'end'},qty>=10000?+(qty/10000).toFixed(2)+'万':qty));
+    }
+    const points=rows.map((r,i)=>[pad+i*step,150-136*(r[metric]??0)/(4*tick)]);
+    const path=points.filter((p,i)=>rows[i][metric]!=null);
+    if(path.length){
+      const line='M'+path.map(p=>p.join(',')).join(' L');
+      svg.append(svgNode('path',{d:line+' L'+path.at(-1)[0]+',150 L'+path[0][0]+',150 Z',fill:'url(#graphFill)'}),
+        svgNode('path',{d:line,fill:'none',stroke:'currentColor','stroke-width':2.6,'stroke-linejoin':'round'}));
+    }
+    svg.append(svgNode('line',{y1:10,y2:150,class:'marker'}));
+    const marks=w<410?4:7;
+    const labels=new Set(Array.from({length:marks},(_,i)=>Math.round(i*(span-1)/(marks-1))));
+    points.forEach(([x,y],i)=>{
+      const dot=svgNode('circle',{cx:x,cy:y,r:span===7?3.5:2.2,class:'day-point',visibility:rows[i][metric]==null?'hidden':'visible'});
+      svg.append(dot);
+      if(labels.has(i))svg.append(svgNode('text',{x,y:173,'text-anchor':'middle'},dateLabel(rows[i].day)));
+    });
+    root.replaceChildren(svg);
+    root.tabIndex=0;root.setAttribute('role','slider');root.setAttribute('aria-valuemin','1');root.setAttribute('aria-valuemax',span);
+    root.setAttribute('aria-label',metricNames[metric]+'趋势，左右切换日期');
+    const pick=e=>{
+      const box=svg.getBoundingClientRect();
+      const i=Math.round(((e.clientX-box.left)*w/box.width-pad)/step);
+      showDay(Math.min(span-1,Math.max(0,i)));
+    };
+    svg.onpointermove=pick;svg.onpointerdown=pick;
+    root.onkeydown=e=>{
+      const i={ArrowLeft:selectedDay-1,ArrowRight:selectedDay+1,Home:0,End:span-1}[e.key];
+      if(Number.isInteger(i)){e.preventDefault();showDay(Math.min(span-1,Math.max(0,i)));}
+    };
+    $('chartTitle').textContent=metricNames[metric]+'趋势';
+    $('metricNote').textContent=notes[metric];
+    $('chartPeak').textContent=peak?.[metric]?'峰值 '+num(peak[metric])+' · '+dateLabel(peak.day):valid.length?'暂无活动':'暂无记录';
+    root.dataset.series=metric;
+    showDay(selectedDay<0?span-1:selectedDay);
+  }
+  function showTrend(){
+    for(const b of document.querySelectorAll('[data-trend]'))b.setAttribute('aria-pressed',String(+b.dataset.trend===span));
+    $('dailyCaption').textContent='近 '+span+' 天明细 · 含今天';
+    $('dailyRows').replaceChildren(...rowsForSpan().reverse().map(r=>{
+      const tr=node('tr');
+      tr.append(node('td','',r.day),...Object.keys(metricNames).map(k=>node('td','',num(r[k]))));
+      return tr;
+    }));
+    selectedDay=span-1;
+    drawChart();
+  }
+  function gameBars(target,games){
+    const top=Math.max(1,...games.map(g=>g.players));
+    $(target).replaceChildren(...games.map(g=>{
+      const row=node('div','rank-line');
+      const art=node('img');art.src='/assets/prism-'+g.game+'.webp';art.alt='';
+      const copy=node('div','rank-copy'),bar=node('progress');
+      bar.max=top;bar.value=g.players;bar.setAttribute('aria-label',g.name+'相对玩家数');
+      copy.append(node('strong','',g.name),bar);
+      const n=node('div','rank-nums');
+      n.append(node('strong','',num(g.players)+' 人'),node('small','',num(g.matches)+' 局'));
+      row.append(art,copy,n);return row;
+    }));
+  }
+  function showRanking(){
+    const r=dash.ranges[rankDays];
+    for(const b of document.querySelectorAll('[data-rank]'))b.setAttribute('aria-pressed',String(+b.dataset.rank===rankDays));
+    $('rankTotal').textContent=r.players==null?'暂无记录':(rankDays===1?'今日':'近 '+rankDays+' 天')+'共 '+num(r.players)+' 位玩家 · 跨游戏去重';
+    gameBars('gameRanks',r.games);
+    $('rankNote').textContent=r.startedAt==null?'尚未开始统计':new Date(r.startedAt+28800000).toISOString().slice(0,10)>=r.since?'从 '+fmt(r.startedAt).slice(0,5)+' 起记录':'按玩家数排序';
+    $('usageCoverage').textContent=r.startedAt==null?'尚未开始记录游戏数据。':'游戏统计始于 '+new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'medium',timeStyle:'short'}).format(r.startedAt)+'，此前显示为“—”。';
+  }
+  async function loadDashboard(id){
+    const session=csrf;
+    try{
+      const result=await api('dashboard');
+      if(id!==requestId||!session||session!==csrf||view!=='overview')return;
+      dash=result;
+      $('allAccounts').textContent=num(dash.accounts);
+      $('feedbackNotice').textContent='待查看建议 '+num(dash.pending)+' 条 →';
+      $('feedbackNotice').classList.toggle('pending',dash.pending>0);
+      $('dashBody').hidden=false;
+      $('snapshot').textContent='北京时间 '+fmt(dash.asOf)+' 更新';
+      cards();showTrend();showRanking();
+    }catch(e){
+      if(id===requestId&&session===csrf){
+        $('dashBody').hidden=true;
+        $('snapshot').textContent='概览未加载，请刷新重试。';
+        showError(e.message);
+      }
+    }
+  }
+  for(const b of document.querySelectorAll('[data-metric]'))b.onclick=()=>{
+    if(!dash)return;
+    metric=b.dataset.metric;cards();selectedDay=-1;drawChart();
+  };
+  for(const b of document.querySelectorAll('[data-trend]'))b.onclick=()=>{if(dash){span=+b.dataset.trend;showTrend();}};
+  for(const b of document.querySelectorAll('[data-rank]'))b.onclick=()=>{if(dash){rankDays=+b.dataset.rank;showRanking();}};
+  if(window.ResizeObserver)new ResizeObserver(()=>drawChart()).observe($('chartCanvas'));
+  else window.addEventListener('resize',drawChart);
+  $('exportTrend').onclick=()=>{
+    if(!dash||!csrf||view!=='overview')return;
+    const data=['日期（北京时间）,每日访客,浏览量,新增可用账号,去重玩家',...rowsForSpan().map(r=>[r.day,r.visitors,r.views,r.registrations,r.players].join(','))];
+    const link=node('a');link.download='随手记-'+dash.trend.at(-1).day+'-近'+span+'天.csv';
+    const url=URL.createObjectURL(new Blob(['\uFEFF'+data.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+    link.href=url;link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  };
+
+
   async function loadOverview(id){
+    resetOverview();
+    const dashboard=loadDashboard(id);
     const data=await api('overview');if(id!==requestId)return;loadAssistant();
     for(const [key,stat] of [['statPosts','posts'],['statComments','comments'],['statImages','images'],['statToday','todayPosts']])$(key).textContent=data[stat];
     $('todayDate').textContent=data.topic.date;$('todayTopic').textContent=data.topic.topic;$('archiveCount').textContent='回收站：'+data.archived+' 项';
     $('recentPosts').replaceChildren(...(data.recent.length?data.recent.map(recentItem):[node('p','empty-state','还没有分享')]));
-    loadTraffic();loadSpaceModeration();loadInvitations();loadSocialMetrics();loadFeedbackNotice(id);
+    loadTraffic();loadSpaceModeration();loadInvitations();loadSocialMetrics();
     const actions={game_feedback:'处理游戏建议',login:'登录管理端',logout:'退出管理端',archive:'移入回收站',restore:'恢复内容',topic_set:'设置每日话题',topic_auto:'恢复自动话题'};
     $('auditList').replaceChildren(...(data.audit.length?data.audit.map(a=>{const row=node('div','audit-row');row.append(node('span','',(actions[a.action]||a.action)+(a.target==='session'?'':' · '+a.target)),node('time','',fmt(a.created_at)));return row;}):[node('p','empty-state','还没有管理操作')]));
+    await dashboard;
   }
   async function loadSpaceDanmaku(){try{const data=await api('space-danmaku');$('spaceDanmakuModeration').replaceChildren(...(data.items.length?data.items.map(p=>{const row=node('div','account-record');row.append(node('strong','','@'+p.username+' → @'+p.space_owner+' 的空间 · '+(p.hidden?'已下架':p.contextHidden?'随原留言隐藏':'展示中')),node('p','',p.text));const b=node('button','text-button',p.hidden?'恢复':'下架');b.onclick=async()=>{b.disabled=true;try{await api('space-danmaku/'+p.id+'/'+(p.hidden?'restore':'archive'),{method:'POST',body:{}});loadSpaceDanmaku();}catch(e){toast(e.message);}finally{b.disabled=false;}};row.append(b);return row;}):[node('p','empty-state','还没有空间弹幕留言')]));}catch(e){$('spaceDanmakuModeration').textContent='空间弹幕暂时无法加载';}}
   async function loadSpaceModeration(){loadSpaceDanmaku();try{const data=await api('space-updates');$('spaceModeration').replaceChildren(...(data.items.length?data.items.map(p=>{const row=node('div','account-record');row.append(node('strong','','@'+p.username+' · '+(p.hidden?'已下架':'展示中')),node('p','',p.text));const b=node('button','text-button',p.hidden?'恢复':'下架');b.onclick=async()=>{b.disabled=true;try{await api('space-updates/'+p.id+'/'+(p.hidden?'restore':'archive'),{method:'POST',body:{}});loadSpaceModeration();}catch(e){toast(e.message);}finally{b.disabled=false;}};row.append(b);return row;}):[node('p','empty-state','还没有空间动态')]));}catch(e){$('spaceModeration').textContent='空间动态暂时无法加载';}}
@@ -59,7 +236,6 @@
   const feedbackStatuses={new:'待查看',planned:'已计划',building:'开发中',done:'已上线',closed:'暂不安排'},feedbackModes={any:'玩法不限',solo:'单人',two:'双人',party:'多人'};
   let feedbackEdit=null,feedbackRevision=0;
   function resetFeedbackEditor(){feedbackRevision++;feedbackEdit=null;if($('feedbackReviewDialog').open)$('feedbackReviewDialog').close();$('feedbackReviewForm').reset();$('feedbackReviewAuthor').textContent='';$('feedbackReviewTitle').textContent='处理游戏建议';$('feedbackReviewText').textContent='';$('feedbackReviewError').textContent='';$('feedbackReviewFields').disabled=false;$('feedbackReviewSave').disabled=false;}
-  async function loadFeedbackNotice(id){const account=csrf;try{const d=await api('game-feedback?status=new');if(id!==requestId||csrf!==account||view!=='overview')return;$('feedbackNotice').textContent=d.counts.new?'游戏建议：'+d.counts.new+' 条待查看 →':'查看游戏建议 →';}catch{}}
   function reviewFeedback(item){resetFeedbackEditor();feedbackEdit=item;$('feedbackReviewAuthor').textContent='@'+item.username+' · '+fmt(item.created_at)+' · '+feedbackModes[item.mode];$('feedbackReviewTitle').textContent=item.title;$('feedbackReviewText').textContent=item.details||'没有补充玩法说明';$('feedbackReviewStatus').value=item.status;$('feedbackReviewReply').value=item.reply;$('feedbackReviewDialog').showModal();}
   async function loadFeedback(id){
     const d=await api('game-feedback?'+new URLSearchParams({status:$('adminFeedbackFilter').value,page:String(page)}));if(id!==requestId||view!=='feedback')return;totalPages=Math.max(1,Math.ceil(d.total/d.limit));if(page>totalPages){page=totalPages;return load();}
@@ -81,6 +257,7 @@
       const channelLabel=value=>{if(value==='unknown')return '直接或未识别';const [kind,key]=value.split(':');return (channels[key]||'其他')+' · '+(kind==='link'?'链接标记':'外站来源');};
       const rows=(id,items,empty='还没有记录')=>{const target=$(id);target.replaceChildren(...(items.length?items.map(cells=>{const row=node('tr');for(const value of cells)row.append(node('td','',value));return row;}):[(()=>{const row=node('tr'),cell=node('td','',empty);cell.colSpan=4;row.append(cell);return row;})()]));};
       const usage=d.gameUsage;
+      gameBars('growthBarList',usage.games);
       const formatTime=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'medium',timeStyle:'short'});
       const hasPlay=usage.games.some(game=>game.matches>0);
       $('gameUsageStatus').textContent=(usage.startedAt?'记录始于 '+formatTime.format(usage.startedAt):'等待开始记录')+
@@ -174,11 +351,11 @@
   }
   function showError(message){$('pageError').textContent=message;$('pageError').classList.remove('hidden');}
   async function load(){const id=++requestId;$('pageError').classList.add('hidden');$('refreshButton').disabled=true;try{if(view==='overview')await loadOverview(id);else if(view==='growth')await loadGrowth(id);else if(view==='feedback')await loadFeedback(id);else if(view==='users')await loadUsers(id);else if(view==='topics')await loadTopics(id);else await loadContent(id);}catch(e){if(id===requestId)showError(e.message);}finally{if(id===requestId)$('refreshButton').disabled=false;}}
-  function navigate(next){if(!titles[next])return;view=next;page=1;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===next));$('pageEyebrow').textContent=titles[next][0];$('pageTitle').textContent=titles[next][1];$('overviewView').classList.toggle('hidden',next!=='overview');$('growthView').classList.toggle('hidden',next!=='growth');$('feedbackView').classList.toggle('hidden',next!=='feedback');$('contentView').classList.toggle('hidden',!['posts','comments'].includes(next));$('topicsView').classList.toggle('hidden',next!=='topics');$('usersView').classList.toggle('hidden',next!=='users');$('themeFilter').classList.toggle('hidden',next!=='posts');$('listTitle').textContent=next==='comments'?'评论列表':'帖子列表';$('searchInput').value='';$('stateFilter').value='visible';$('themeFilter').value='';load();}
+  function navigate(next){if(!titles[next])return;view=next;window.scrollTo(0,0);page=1;document.querySelectorAll('[data-view]').forEach(b=>{const on=b.dataset.view===next;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});$('pageEyebrow').textContent=titles[next][0];$('pageTitle').textContent=titles[next][1];$('overviewView').classList.toggle('hidden',next!=='overview');$('growthView').classList.toggle('hidden',next!=='growth');$('feedbackView').classList.toggle('hidden',next!=='feedback');$('contentView').classList.toggle('hidden',!['posts','comments'].includes(next));$('topicsView').classList.toggle('hidden',next!=='topics');$('usersView').classList.toggle('hidden',next!=='users');$('themeFilter').classList.toggle('hidden',next!=='posts');$('listTitle').textContent=next==='comments'?'评论列表':'帖子列表';$('searchInput').value='';$('stateFilter').value='visible';$('themeFilter').value='';load();}
   function enter(data){csrf=data.csrf;$('accountName').textContent=data.username;$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('previewBadge').classList.toggle('hidden',!local);$('password').value='';navigate('overview');}
   function updateChars(){$('topicCharCount').textContent=$('topicInput').value.length+' / 80';}
   for(const [value,label] of Object.entries(themes)){const option=node('option','',label);option.value=value;$('themeFilter').append(option);}
-  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigate(b.dataset.view));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>navigate(b.dataset.goto));
+  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigate(b.dataset.view));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{if(b.id==='feedbackNotice')$('adminFeedbackFilter').value='new';if(b.dataset.goto==='growth')$('growthPeriod').value=String(rankDays===30?30:7);navigate(b.dataset.goto);});
   $('userFilterForm').onsubmit=e=>{e.preventDefault();page=1;load();};$('userPrev').onclick=()=>{if(page>1){page--;load();}};$('userNext').onclick=()=>{if(page<totalPages){page++;load();}};
   $('refreshButton').onclick=load;$('postDialog').querySelector('.dialog-close').onclick=()=>$('postDialog').close();
   $('filterForm').onsubmit=e=>{e.preventDefault();page=1;load();};$('resetFilter').onclick=()=>{$('searchInput').value='';$('stateFilter').value='visible';$('themeFilter').value='';page=1;load();};

@@ -113,3 +113,15 @@ test('container proxy TLS headers require explicit trust',async t=>{
   await f.service.handle(req,res);assert.equal(status,trustProxy?200:426);
  }
 });
+test('dashboard requires an active owner session and never exposes personal identifiers',async t=>{
+ const f=await fixture(t);
+ assert.equal((await f.call('/api/admin/dashboard')).status,401);
+ const session=await f.login();
+ const res=await f.call('/api/admin/dashboard',{session});
+ assert.equal(res.status,200);
+ assert.equal(res.data.trend.length,30);
+ assert.equal(res.data.pending,0);
+ assert.deepEqual(Object.keys(res.data).sort(),['accounts','asOf','pending','ranges','trend']);
+ await f.call('/api/admin/logout',{session,method:'POST',body:{}});
+ assert.equal((await f.call('/api/admin/dashboard',{session})).status,401);
+});
