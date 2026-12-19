@@ -143,7 +143,13 @@
       if(!lane.items.length&&saved){for(const entry of (saved.lanes[row]||[]).slice(0,5)){const post=pool.find(p=>p.id===entry.id);if(post&&Number.isFinite(entry.x)&&Math.abs(entry.x)<10000)lane.items.push(item(post,lane,entry.x*w/saved.width));}}
       let x=12+(row%3)*(mobile?38:75);
       const allowance=Math.min(mobile?3:5,Math.max(1,Math.ceil(pool.length/count)));
-      if(!lane.items.length)while(x<w+100&&lane.items.length<allowance){const entry=item(nextPost(),lane,x);lane.items.push(entry);x+=entry.width+lane.gap;}
+      if(!lane.items.length)while(x<w+100&&lane.items.length<allowance){
+        const entry=item(nextPost(),lane,x);
+        // Keep the first post in a new portrait lane inside the screen. Restored lanes keep their position.
+        if(!lane.items.length&&portrait())entry.x=Math.max(8,Math.min(x,w-entry.width-10));
+        lane.items.push(entry);
+        x=entry.x+entry.width+lane.gap;
+      }
       for(const entry of lane.items){entry.element.style.display='';entry.element.style.top=lane.y+'px';entry.element.style.transform=`translate3d(${entry.x}px,0,0)`;}
     }
     for(const lane of lanes.slice(count)){lane.active=false;for(const entry of lane.items)entry.element.style.display='none';}

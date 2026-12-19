@@ -1,16 +1,10 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>同频猜词 · 随手记</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/appearance.css"><link rel="stylesheet" href="/user-auth.css"><link rel="stylesheet" href="/plaza.css"><link rel="stylesheet" href="/space.css"><link rel="stylesheet" href="/social-inbox.css"><script src="/appearance.js"></script><link rel="stylesheet" href="/platform.css"><link rel="stylesheet" href="/touch-ui.css"><link rel="stylesheet" href="/interaction.css"><link rel="stylesheet" href="/graphic.css"><link rel="stylesheet" href="/navigation.css"><link rel="stylesheet" href="/word-game.css"><link rel="stylesheet" href="/editorial.css"><link rel="stylesheet" href="/browse.css"></head><body class="plaza-page game-page word-page editorial-word"><header class="plaza-header"><a class="brand" href="/"><span class="brand-icon">记</span><span class="brand-name">随手记</span></a><nav aria-label="主导航"><a href="/">弹幕首页</a><a href="/games" aria-current="page">游戏大厅</a><a href="/plaza">社区广场</a><a href="/space">我的空间</a></nav><div><button id="btnAppearance" class="btn-ghost">主题</button><button id="btnAccount" class="btn-ghost">登录 / 注册</button></div></header><main class="game-main">
-  <header class="game-intro word-hero">
-    <div class="word-hero-copy">
-      <a class="word-back" href="/games">← 游戏大厅</a>
-      <h1>同频猜词</h1>
-      <p>两人各写一词，猜到相同为止。</p>
-    </div>
-  </header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>同频猜词 · 随手记</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/appearance.css"><link rel="stylesheet" href="/user-auth.css"><link rel="stylesheet" href="/plaza.css"><link rel="stylesheet" href="/space.css"><link rel="stylesheet" href="/social-inbox.css"><script src="/appearance.js"></script><link rel="stylesheet" href="/platform.css"><link rel="stylesheet" href="/touch-ui.css"><link rel="stylesheet" href="/interaction.css"><link rel="stylesheet" href="/graphic.css"><link rel="stylesheet" href="/navigation.css"><link rel="stylesheet" href="/word-game.css"><link rel="stylesheet" href="/editorial.css"><link rel="stylesheet" href="/browse.css"><link rel="stylesheet" href="/prism.css"></head><body class="plaza-page game-page word-page editorial-word"><header class="plaza-header"><a class="brand" href="/"><span class="brand-icon" aria-hidden="true"><svg aria-hidden="true" class="pr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M4 8.5C4 5.46 6.46 3 9.5 3H16a6 6 0 0 1 6 6v3a6 6 0 0 1-6 6h-4l-5 4v-4.5A5.5 5.5 0 0 1 4 13M2 10h7l1.8-3.5 2.8 7L15.5 10H18"/></svg></span><span class="brand-name">随手记</span></a><nav aria-label="主导航"><a href="/">弹幕首页</a><a href="/games" aria-current="page">游戏大厅</a><a href="/plaza">社区广场</a><a href="/space">我的空间</a></nav><div><button id="btnAppearance" class="btn-ghost">主题</button><button id="btnAccount" class="btn-ghost">登录 / 注册</button></div></header><main class="game-main">
+  <div class="pr-trail"><a href="/games"><svg aria-hidden="true" class="pr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>游戏大厅</a><span><svg aria-hidden="true" class="pr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M3 20v-1a6 6 0 0 1 12 0v1M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 1 0 0 7M16 4a3 3 0 0 1 0 6m1 4c2.6.3 4 2 4 5v1"/></svg>2 人 · 默契挑战</span></div><header class="pr-cover pr-word"><img class="pr-art" src="/assets/prism-word.webp" width="764" height="508" fetchpriority="high" alt=""><div class="pr-copy"><h1>同频猜词</h1><p>各写一个词，直到答案相同</p></div></header><header class="pr-room-head"><a href="/play"><svg aria-hidden="true" class="pr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>猜词大厅</a><strong>同频猜词</strong></header>
   <p id="gameIntroStatus" role="status"></p>
   <p id="gameError" role="alert"></p>
   <section id="gameLobby" class="game-guide word-lobby" aria-label="开房和玩法">
     <div class="word-create">
-      <label for="gameCategory">开一间双人房</label>
+      <label for="gameCategory">创建双人房</label>
       <div class="word-create-controls">
         <select id="gameCategory">
           <option value="classic">经典 · 自由联想</option>
@@ -24,9 +18,9 @@
         </select>
         <button id="gameCreate" class="btn-post" type="button">开房邀请朋友</button>
       </div>
-      <small>选主题后，两人第一轮会拿到同一道题。</small>
+      <small>选择主题后，第一轮会给两人相同的提示。</small>
     </div>
-    <form class="quick-join" data-game="play"><label for="gameJoinLink">加入朋友的房间</label><div><input id="gameJoinLink" autocomplete="off" autocapitalize="none" spellcheck="false" required maxlength="512" placeholder="邀请链接或房间号"><button type="submit">加入 →</button></div></form><details class="word-rules">
+    <form class="quick-join" data-game="play"><label for="gameJoinLink">加入房间</label><div><input id="gameJoinLink" autocomplete="off" autocapitalize="none" spellcheck="false" required maxlength="512" placeholder="邀请链接或房间号"><button type="submit">加入 →</button></div></form><details class="word-rules">
       <summary>怎么玩 <span aria-hidden="true">⌄</span></summary>
       <p>邀请一位朋友进房。每轮各写一个词，双方锁定后一起揭晓。如果不同，就用这两个词联想下一轮。</p>
       <small>每个词最多 12 字。比较时忽略空格、大小写和全半角差异。房间连续 7 天未操作后过期。</small>
