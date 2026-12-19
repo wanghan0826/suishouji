@@ -51,19 +51,185 @@ function ask(title,body,fn){
   $('paConfirm').showModal();
 }
 $('paCancel').onclick=()=>$('paConfirm').close();
+const roleArt=['狼人','预言家','女巫','猎人','平民','线人'];
+function portrait(role){
+  const img=make('span',null,'pa-character');
+  img.setAttribute('aria-hidden','true');
+  const i=Math.max(0,roleArt.indexOf(role));
+  img.style.backgroundPosition=(i%3*50)+'% '+Math.floor(i/3)*100+'%';
+  return img;
+}
+function seat(i){
+  const wrap=make('span',null,'pa-avatar');
+  wrap.style.backgroundPosition=(i%4*100/3)+'% '+Math.floor(i/4)*50+'%';
+  wrap.append(make('i',String(i+1)));
+  return wrap;
+}
+function showSecret(s){
+  if(!s?.secret)return hideSecret();
+  const box=$('paPrivate');
+  $('paPeek').setAttribute('aria-expanded','true');
+  $('paPeek').textContent='收起';
+  const art=portrait(s.myRole||'线人'),desc=make('div',null,'pa-intel');
+  desc.append(make('strong',game==='spy'?s.secret:'你的身份 · '+s.myRole));
+  if(game==='wolf'){
+    const details=s.secret.split(' · ').slice(1);
+    const tip=({'狼人':'夜晚与同伴选定一人。','猎人':'出局时可开枪，中毒除外。','预言家':'每晚查验一位玩家。','平民':'听取发言，票选狼人。','女巫':'每晚最多使用一瓶药。'})[s.myRole];
+    desc.append(make('small',details.join(' · ')||tip));
+  }else desc.append(make('small','只描述特征，别说出原词。'));
+  box.replaceChildren(art,desc);
+  box.hidden=false;
+  $('paActions').hidden=false;
+}
+function hiddenNight(s){
+  return game==='wolf'&&['night','witch'].includes(s?.phase)&&$('paPrivate').hidden;
+}
 function hideSecret(){
   $('paPeek').setAttribute('aria-expanded','false');
   $('paPrivate').hidden=true;
-  $('paPrivate').textContent='';
-  $('paPeek').textContent=game==='spy'?'查看我的词':'查看身份与夜间信息';
+  $('paPrivate').replaceChildren();
+  $('paPeek').textContent=game==='spy'?'翻看我的词卡':'翻看身份牌与夜间行动';
+  $('paActions').hidden=hiddenNight(data?.state);
 }
-$('paPeek').onclick=()=>{
-  if(!$('paPrivate').hidden)return hideSecret();
-  $('paPrivate').hidden=false;
-  $('paPrivate').textContent=data?.state?.secret||'';
-  $('paPeek').textContent='收起私密信息';
-  $('paPeek').setAttribute('aria-expanded','true');
+$('paPeek').onclick=()=>{if($('paPrivate').hidden)showSecret(data?.state);else hideSecret();};
+$('paShowSeats').onclick=()=>{
+  $('paRoster').focus({preventScroll:true});
+  $('paRoster').scrollIntoView({block:'nearest'});
 };
+function expandLog(full){
+  $('paLog').classList.toggle('pa-open',full);
+  $('paExpand').textContent=full?'收起记录':'展开全部';
+  $('paExpand').setAttribute('aria-expanded',String(full));
+}
+$('paExpand').onclick=()=>expandLog(!$('paLog').classList.contains('pa-open'));
+function renderLog(s){
+  const log=s?.log||[];
+  $('paFeed').hidden=!log.length;
+  $('paExpand').hidden=log.length<3;
+  const list=$('paLog');
+  const stamp=JSON.stringify(log);
+  if(list.dataset.stamp===stamp)return;
+  list.dataset.stamp=stamp;
+  const pinned=list.scrollTop<8;
+  list.replaceChildren(...log.slice().reverse().map(text=>{
+    const li=make('li');
+    const i=s.players.findIndex(p=>text.startsWith(p.name+'：')||text.startsWith(p.name+' 猜了 ')||text.startsWith(p.name+' 超时自动猜了 '));
+    if(i<0){li.textContent=text;return li;}
+    const p=s.players[i],speech=text.startsWith(p.name+'：');
+    const copy=make('span',null,'pa-line-copy');
+    copy.append(make('b',p.name),document.createTextNode(text.slice(p.name.length+(speech?1:0))));
+    li.className='pa-speaker';li.append(seat(i),copy);
+    return li;
+  }));
+  if(pinned)list.scrollTop=0;
+}
+function roundRibbon(s){
+  const el=$('paSteps');
+  el.hidden=!s||s.ended;
+  if(el.hidden)return;
+  const chapters=game==='wolf'?[['夜晚','night','witch'],['发言','speech'],['投票','ballot','runoff']]:
+    game==='spy'?[['轮流描述','speech'],['匿名投票','ballot'],['平票加投','runoff']]:null;
+  el.replaceChildren();
+  if(chapters){
+    for(const [label,...phases]of chapters){
+      if(game==='spy'&&label==='平票加投'&&s.phase!=='runoff')continue;
+      el.append(make('span',label,phases.includes(s.phase)?'pa-here':''));
+    }
+    if(s.phase==='hunter')el.append(make('span','猎人','pa-here'));
+  }else{
+    el.classList.add('pa-dots');
+    for(let j=1;j<=(game==='bomb'?3:5);j++)el.append(make('span','',j===s.round?'pa-here':j<s.round?'pa-done':''));
+  }
+}
+function spotlight(s){
+  const box=$('paSpot');
+  box.replaceChildren();box.hidden=true;
+  if(!s)return;
+  if(game==='vote'&&s.players.some(p=>p.votes!=null)){
+    const total=s.players.reduce((n,p)=>n+p.votes,0);
+    box.append(make('h2','本题票数 · '+total+' 票'));
+    for(const p of s.players.slice().sort((a,b)=>b.votes-a.votes)){
+      const row=make('div',null,'pa-vote-row'),bar=make('progress');
+      bar.max=total||1;bar.value=p.votes;bar.setAttribute('aria-label',p.name+' 的票数');
+      row.append(seat(s.players.indexOf(p)),make('span',p.name),bar,make('b',p.votes+' 票'));
+      box.append(row);
+    }
+  }else if(s.ended&&['wolf','spy'].includes(game)){
+    const cards=make('div',null,'pa-reveal-grid');
+    for(const p of s.players){
+      const card=make('div'),cap=make('div');
+      const avatar=game==='wolf'?portrait(p.status):seat(s.players.indexOf(p));
+      cap.append(make('strong',p.status),make('small',p.name));card.append(avatar,cap);
+      cards.append(card);
+    }
+    box.append(make('h2','身份揭晓'),cards);
+  }else if(s.phase==='guess'&&s.bounds){
+    const [low,high]=s.bounds;
+    const meter=make('div',null,'pa-meter'),inside=make('span');
+    inside.style.left=(low-1)+'%';inside.style.width=(high+1-low)+'%';meter.append(inside);
+    const ends=make('div',null,'pa-ends');
+    ends.append(make('span','01'),make('b','剩余 '+(high-low+1)+' 个数'),make('span','100'));
+    box.append(meter,ends);
+  }else if(['speech','question','runoff','ballot'].includes(s.phase)){
+    const current=s.players.find(p=>p.status==='发言中');
+    const submitted=s.players.filter(p=>p.status==='已提交');
+    if(current){
+      const floor=make('div',null,'pa-floor');
+      floor.append(seat(s.players.indexOf(current)),make('strong',current.id===auth.user.id?'轮到你发言':current.name+' 正在发言'),make('span',null,'pa-waves'));
+      box.append(floor);
+    }else if(!s.actions.length&&submitted.length){
+      const row=make('div',null,'pa-voters');
+      for(const [i,p]of s.players.entries()){
+        if(p.out)continue;
+        const a=seat(i);
+        a.title=p.name+' · '+p.status;
+        a.classList.toggle('pa-muted',p.status!=='已提交');
+        row.append(a);
+      }
+      box.append(row);
+    }
+  }
+  box.hidden=!box.childElementCount;
+}
+function guessControl(form,input,a){
+  const slider=make('input',null,'pa-slider');
+  slider.type='range';slider.min=a.min;slider.max=a.max;
+  slider.value=Math.floor((a.min+a.max)/2);
+  slider.setAttribute('aria-label','拖动选择要猜的数');
+  const rail=make('div',null,'pa-rail');
+  const choose=n=>{input.value=slider.value=Math.min(a.max,Math.max(a.min,n));};
+  slider.oninput=()=>choose(slider.value);
+  slider.onpointerup=()=>choose(slider.value);
+  input.oninput=()=>{if(input.value&&input.validity.valid)slider.value=input.value;};
+  if(a.min===a.max){input.value=a.min;return;}
+  const lo=button(String(a.min),()=>choose(a.min)),hi=button(String(a.max),()=>choose(a.max));
+  rail.append(lo,slider,hi);
+  form.insertAdjacentElement('beforebegin',rail);
+}
+
+
+const backToTurn=button('回到操作区',()=>{
+  document.querySelector('.pa-room-head').scrollIntoView({block:'start'});
+});
+backToTurn.id='paBackToTurn';backToTurn.hidden=true;
+$('paRoom').append(backToTurn);
+let aboveFold=false;
+if(token&&window.IntersectionObserver){
+  const observe=new IntersectionObserver(([entry])=>{
+    aboveFold=!entry.isIntersecting&&entry.boundingClientRect.bottom<=0;
+    updateReturn();
+  });
+  observe.observe(document.querySelector('.pa-play'));
+}
+function updateReturn(){
+  const s=data?.state;
+  backToTurn.hidden=!aboveFold||!s||s.ended;
+  if(!backToTurn.hidden){
+    const urgent=s.actions.length&&!hiddenNight(s);
+    backToTurn.textContent=(urgent?'轮到你了':'回到操作区')+' ↑   '+$('paTime').textContent;
+  }
+}
+
 $('paCopy').onclick=async()=>{
   const url=location.origin+roomUrl(token);
   try{await navigator.clipboard.writeText(url);toast('邀请链接已复制，发给朋友就能加入');}
@@ -137,7 +303,7 @@ function init(){
   $('paKind').textContent=kind;
   $('paCount').textContent=min+'–12 人';
   $('paBack').href=home;
-  $('paArt').src=$('paSceneArt').src=art(game);
+  if(token)$('paSceneArt').src='/assets/tableau-'+game+'.webp';else $('paArt').src=art(game);
   $('paLobby').hidden=!!token;$('paRoom').hidden=!token;
   for(const id of ['paRules','paHelp'])$(id).replaceChildren(...rules.map(r=>make('li',r)));
   for(const [key,[label,n]]of Object.entries(games)){
@@ -146,7 +312,7 @@ function init(){
     span.append(make('small',n+'–12 人'));
     img.alt='';img.src=art(key);a.href='/'+key;a.append(img,span);$('paMore').append(a);
   }
-  $('paFeed').querySelector('h2').textContent='本局记录';
+  $('paFeed').querySelector('h2').textContent=({bomb:'猜数记录',spy:'发言与票数',wolf:'村庄纪事',vote:'往期揭晓'})[game];
 }
 async function api(payload){
   const res=await fetch(base+(token?'/'+token:''),{
@@ -192,6 +358,8 @@ function recent(items){
 }
 function preview(title,info,action){
   data=null;actionKey=sceneKey='';
+  $('paRoom').dataset.phase='preview';$('paShowSeats').hidden=true;
+  $('paSteps').hidden=$('paClock').hidden=true;spotlight(null);renderLog(null);expandLog(false);
   $('paRoom').classList.add('pa-preview');
   $('paConfirm').close();
   hideSecret();$('paSecret').hidden=true;
@@ -232,9 +400,14 @@ function render(r){
   offset=r.now-Date.now();
   const s=r.state,host=auth.user.id===r.host;
   const key=JSON.stringify([r.match,r.revision,r.canTakeOver,r.offline]);
+  const changed=r.match!==data?.match||s?.step!==data?.state?.step;
   data=r;
   if(sceneKey===key)return;
   sceneKey=key;
+  $('paRoom').dataset.phase=s?.phase||'waiting';
+  $('paShowSeats').hidden=!s;
+  if(changed){hideSecret();expandLog(false);$('paLog').scrollTop=0;}
+  roundRibbon(s);spotlight(s);
   $('paRoom').classList.remove('pa-preview');
   $('paRoomCode').textContent='房间号 '+r.code;$('paCopy').hidden=r.status!=='waiting';
   $('paTake').hidden=!r.canTakeOver;
@@ -244,7 +417,7 @@ function render(r){
     ask('离开房间？',host?'下一位玩家将接任房主。没人留下时房间关闭。':'退出后需要重新加入。',()=>post({op:'leave'}));
   const seats=r.members.length;
   $('paMembersTitle').textContent=s?.ended&&s.players.some(p=>p.score!=null)?'最终排名':'房间成员';
-  $('paSeats').textContent=seats+' / 12';
+  $('paSeats').textContent=s?(s.ended?'本局 '+s.players.length+' 人':s.players.filter(p=>!p.out).length+' 人在场'):seats+' / 12';
   let members=s?[...s.players]:[...r.members];
   if(s?.ended)members.sort((a,b)=>(b.score||0)-(a.score||0));
   $('paPlayers').replaceChildren(...members.map(p=>{
@@ -254,19 +427,26 @@ function render(r){
     if(me)who.append(make('b','我'));
     const subtitle=[p.id===r.host?'房主':'',p.status,r.offline.includes(p.id)&&!s?.ended?'暂离':''].filter(Boolean);
     if(subtitle.length)who.append(make('small',subtitle.join(' · ')));
-    li.append(make('i',String((s?.players||r.members).findIndex(m=>m.id===p.id)+1).padStart(2,'0')),who);
+    li.append(seat((s?.players||r.members).findIndex(m=>m.id===p.id)),who);
+    if(['发言中','猜数中','猎人行动'].includes(p.status))li.classList.add('pa-on-turn');
     if(p.score!=null)li.append(make('strong',p.score+' 分'));
     else if(!s&&host&&!me)li.append(button('移除',()=>ask('移除 '+p.name+'？','对方仍可以通过邀请重新加入。',()=>post({op:'remove',id:p.id,revision:r.revision}))));
     return li;
   }));
-  $('paTurn').textContent=s?(s.actions.length?'请操作 · ':'')+s.turn:'好友房 · '+seats+' 人已加入';
+  $('paTurn').textContent=s?(s.actions.length&&!['night','witch'].includes(s.phase)?'请操作 · ':'')+s.turn:'好友房 · '+seats+' 人已加入';
   $('paQuestion').textContent=s?.title||(seats<min?'还差 '+(min-seats)+' 人开局':'可以开局了');
   $('paInfo').textContent=s?.description||('让朋友在「'+name+'」输入房间号，或把邀请链接发给对方。');
+  if(s?.phase==='guess'&&s.bounds){
+    const [a,b]=s.bounds;
+    $('paQuestion').textContent=a===b?'只剩 '+a:a+' – '+b;
+    $('paInfo').textContent='含两端数字，超时自动猜。';
+  }
+  if(s?.phase==='night')$('paQuestion').textContent='天黑请闭眼';
+  if(s?.phase==='witch')$('paQuestion').textContent='等待天亮';
   $('paSecret').hidden=!s?.secret;
   if(!s?.secret)hideSecret();
-  else if(!$('paPrivate').hidden)$('paPrivate').textContent=s.secret;
-  $('paFeed').hidden=!s?.log.length;
-  $('paLog').replaceChildren(...(s?.log||[]).slice().reverse().map(text=>make('li',text)));
+  else if(!$('paPrivate').hidden)showSecret(s);
+  renderLog(s);
   const controls=JSON.stringify([r.match,s?.step,s?.actions,r.status,host,s&&!s.ended?null:r.revision]);
   if(actionKey!==controls){
     $('paConfirm').close();actionKey=controls;
@@ -281,6 +461,7 @@ function render(r){
     }else if(s.actions.length)for(const a of s.actions)action(a,s,r.match,el);
     else el.append(make('p',s.turn.includes('已提交')?'已提交，等待其他人。':'请等待下一步，页面会自动更新。'));
   }
+  $('paActions').hidden=hiddenNight(s);
   timer();
 }
 function action(a,s,match,el){
@@ -291,7 +472,7 @@ function action(a,s,match,el){
     for(const id of a.options){
       const i=s.players.findIndex(p=>p.id===id),p=s.players[i];
       const pick=button('',()=>ask(a.label,'确认选择 '+(i+1)+' 号 '+p.name+'？提交后不可更改。',()=>send(id)));
-      pick.append(make('i',i+1),make('span',p.name));grid.append(pick);
+      pick.append(seat(i),make('span',p.name+(id===auth.user.id?' · 我':'')));grid.append(pick);
     }
   }else if(a.kind==='button'){
     el.append(button(a.label,()=>ask(a.label,'确认后本次行动结束。',()=>send()),a.type==='pass'?'pa-pass':'pa-primary'));
@@ -301,15 +482,20 @@ function action(a,s,match,el){
     if(a.kind==='number'){input.type='number';input.inputMode='numeric';input.min=a.min;input.max=a.max;}
     else input.maxLength=60;
     form.append(input,submit);el.append(form);
+    if(a.kind==='number')guessControl(form,input,a);
     form.onsubmit=e=>{e.preventDefault();send(input.value.trim());};
   }
 }
 function timer(){
   const s=data?.state,t=$('paTime');
+  const clock=$('paClock');
+  clock.hidden=!s?.deadline||!s.duration;
   if(!s?.deadline){t.textContent='';return;}
+  if(!clock.hidden){clock.max=s.duration*1000;clock.value=Math.max(0,s.deadline-Date.now()-offset);}
   const secs=Math.max(0,Math.ceil((s.deadline-Date.now()-offset)/1000));
   t.classList.toggle('pa-urgent',secs<=5);
   t.textContent=secs+' 秒';
+  clock.classList.toggle('pa-urgent',secs<=5);
 }
 function authChanged(){
   const id=auth.user?.id||0;
@@ -321,8 +507,8 @@ function authChanged(){
 }
 init();hideSecret();
 const poller=setInterval(()=>{if(token&&auth.user)refresh();},1800);
-setInterval(timer,350);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hideSecret();else auth.refresh().then(refresh);});
+setInterval(()=>{timer();updateReturn();},350);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hideSecret();$('paConfirm').close();}else auth.refresh().then(refresh);});
 window.addEventListener('pagehide',hideSecret);
 window.addEventListener('pageshow',e=>{if(e.persisted){auth.refresh().then(refresh);}});
 document.addEventListener('sj:auth-change',authChanged);

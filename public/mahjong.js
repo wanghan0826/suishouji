@@ -113,7 +113,7 @@
   function drawTile(t,back=false){
     const svg=document.createElementNS(svgNS,'svg');svg.setAttribute('viewBox','0 0 40 56');svg.setAttribute('aria-hidden','true');
     const node=(tag,attrs,text)=>{const n=document.createElementNS(svgNS,tag);for(const[k,v]of Object.entries(attrs))n.setAttribute(k,v);if(text)n.textContent=text;svg.append(n);return n;};
-    node('rect',{x:0,y:4,width:40,height:52,rx:3,fill:'#7da68e'});node('rect',{x:.5,y:.5,width:39,height:50,rx:3,fill:back?'#2c7463':'#fffdf0',stroke:back?'#4f9276':'#d6d6bf','stroke-width':1});node('path',{d:'M3 3H37M2 5V46',fill:'none',stroke:back?'#81ac95':'#ffffff','stroke-width':2});node('path',{d:'M38 5V47Q38 49 35 49H4',fill:'none',stroke:back?'#235747':'#e5e1c9','stroke-width':1.4});
+    node('rect',{x:0,y:4,width:40,height:52,rx:3,fill:'#11664f'});node('rect',{x:0,y:3,width:40,height:51,rx:3,fill:'#c4c0a9'});node('rect',{x:.5,y:3,width:39,height:49,rx:3,fill:'#ece6cb'});node('rect',{x:.5,y:.5,width:39,height:50,rx:3,fill:back?'#2c7463':'#fffef7',stroke:back?'#4f9276':'#d6d6bf','stroke-width':1});node('path',{d:'M3 3H37M2 5V46',fill:'none',stroke:back?'#81ac95':'#ffffff','stroke-width':2});node('path',{d:'M38 5V47Q38 49 35 49H4',fill:'none',stroke:back?'#235747':'#e5e1c9','stroke-width':1.4});
     if(back){node('path',{d:'M9 12H31V38H9ZM14 17H26V33H14Z',fill:'none',stroke:'#83b5a1','stroke-width':1});return svg;}
     if(t===33){node('path',{d:'M7 10H33V40H7ZM11 14H29V36H11Z',fill:'none',stroke:'#264c60','stroke-width':1.6});return svg;}
     if(t>=27){node('text',{x:20,y:35,'text-anchor':'middle','font-size':29,'font-weight':700,'font-family':'KaiTi, STKaiti, Microsoft YaHei, serif',fill:t===31?'#b34535':t===32?'#267357':'#233e4a'},name(t));return svg;}
@@ -306,24 +306,48 @@
   function scheduleRivers(){if(!riverFrame)riverFrame=requestAnimationFrame(()=>{riverFrame=0;fitRivers();});}
   function fitRivers(){
     const board=$('mjBoard'),table=$('mjTable'),w=board.clientWidth,h=board.clientHeight;if(!w||!h)return;
-    const boxes=[...$('mjRivers').children],rows=Math.max(3,...boxes.map(b=>Math.ceil(b.querySelectorAll('.mj-river-tile').length/6)));
+    // All four rivers use the same layout. Their horizontal and vertical offsets are
+    // independent so the wide screens can fit more tiles without shrinking the faces.
+    const boxes=[...$('mjRivers').children];
+    const largest=Math.max(0,...boxes.map(b=>b.lastElementChild.childElementCount));
     const handCount=$('mjHand').children.length,meldCount=$('mjMyMelds').querySelectorAll('svg').length;
-    const discardWidth=parseFloat(getComputedStyle(table).getPropertyValue('--mj-discard-w'))||104,handAvailable=w*.85-discardWidth-16;
+    const discardWidth=parseFloat(getComputedStyle(table).getPropertyValue('--mj-discard-w'))||104;
+    const handAvailable=w*.85-discardWidth-16;
     const handSize=Math.min(60,w*.048,h*.18,(handAvailable-30-handCount*2-meldCount)/(Math.max(1,handCount+meldCount*.64)));
     table.style.setProperty('--mj-tile-w',handSize+'px');
-    // Reserve the top rack and bottom hand before fitting a square of four rotated rivers.
-    // Equal native grids stay disjoint even at the corners; labels sit outside each grid.
-    const top=Math.max(32,h*.03+handSize*.67+12),bottom=h-handSize*1.4-30,gap=7,available=Math.min(w*.43,bottom-top);
-    const size=Math.max(3,Math.min(24,(available-11-2*(rows+5)-gap*2)/(6+rows*2.8)));
-    const pileWidth=size*6+11,pileHeight=size*1.4*rows+rows+5;
+    const top=Math.max(25,h*.03+handSize*.67+6),bottom=h-handSize*1.4-43;
+    const usable=bottom-top,gap=5,compassH=Math.min(74,Math.max(44,usable*.265));
+    // The action buttons sit between the outer edge of the rivers and each side rack.
+    const sideRoom=w*.32-handSize*.56-14;
+    const maxRadius=sideRoom-Math.min(71,Math.max(47,w*.08));
+    let best;
+    for(let cols=6;cols<=9;cols++){
+      const rows=Math.max(2,Math.ceil(largest/cols));
+      const fromWidth=(maxRadius-(cols+5)/2-rows-5-gap)/(cols*.5+rows*1.4);
+      const fromHeight=((usable-compassH)/2-gap-rows-5)/(rows*1.4);
+      const size=Math.max(3,Math.min(36,fromWidth,fromHeight,(usable-cols-5)/cols));
+      if(!best||size>best.size+.3)best={size,cols,rows};
+    }
+    const {size,cols,rows}=best;
+    const pileWidth=size*cols+cols+5,pileHeight=size*1.4*rows+rows+5;
     const ringRadius=pileWidth/2+pileHeight+gap;
-    table.style.setProperty('--mj-ring-radius',ringRadius+'px');table.style.setProperty('--mj-action-w',Math.max(62,Math.min(110,w*.32-ringRadius-16-handSize*.56))+'px');
+    table.style.setProperty('--mj-ring-radius',ringRadius+'px');
+    table.style.setProperty('--mj-action-w',Math.max(46,Math.min(110,sideRoom-ringRadius))+'px');
     board.style.setProperty('--pile-tile',size+'px');board.style.setProperty('--pile-width',pileWidth+'px');board.style.setProperty('--pile-height',pileHeight+'px');
-    board.style.setProperty('--pile-offset',(pileWidth/2+gap+pileHeight/2)+'px');board.style.setProperty('--mj-center-y',((top+bottom)/2)+'px');
-    board.style.setProperty('--mj-compass-w',Math.min(86,pileWidth-8)+'px');board.style.setProperty('--mj-compass-h',Math.min(62,pileWidth-18)+'px');
-    board.style.setProperty('--mj-back-step',Math.min(15,(h*.54-13)/14)+'px');
-    for(const group of $('mjOpponents').children){const count=group.querySelectorAll('.mj-mini-melds svg').length,isTop=group.dataset.side==='top';group.style.setProperty('--mj-open-w',Math.min(handSize*.64,((isTop?w*.29:h*.67)-16)/Math.max(1,count))+'px');}
-    for(const box of boxes){box.classList.remove('is-dense');box.style.setProperty('--pile-cols','6');box.style.setProperty('--pile-rows',String(rows));}
+    board.style.setProperty('--pile-offset-x',(pileWidth/2+gap+pileHeight/2)+'px');
+    board.style.setProperty('--pile-offset-y',(compassH/2+gap+pileHeight/2)+'px');
+    board.style.setProperty('--mj-center-y',((top+bottom)/2)+'px');
+    board.style.setProperty('--mj-compass-w',Math.max(48,Math.min(110,pileWidth-3,compassH*1.42))+'px');
+    board.style.setProperty('--mj-compass-h',compassH+'px');
+    board.style.setProperty('--mj-back-step',Math.min(17,(h*.54-13)/14)+'px');
+    for(const group of $('mjOpponents').children){
+      const count=group.querySelectorAll('.mj-mini-melds svg').length,isTop=group.dataset.side==='top';
+      group.style.setProperty('--mj-open-w',Math.min(handSize*.59,((isTop?w*.29:h*.62)-16)/Math.max(1,count))+'px');
+    }
+    for(const box of boxes){
+      box.style.setProperty('--pile-cols',String(cols));box.style.setProperty('--pile-rows',String(rows));
+      box.classList.toggle('mj-roomy',pileWidth-compassH*1.42>84);
+    }
   }
   new ResizeObserver(scheduleRivers).observe($('mjBoard'));
   function paintRivers(){

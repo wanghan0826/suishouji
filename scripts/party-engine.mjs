@@ -71,6 +71,7 @@ function log(s,text){
 function enter(s,phase,seconds,now){
   s.phase=phase;
   s.step++;
+  s.duration=seconds;
   s.deadline=seconds ? now+seconds*1000 : 0;
   s.answers={};
 }
@@ -451,7 +452,14 @@ export function viewGame(s,userId){
   const v={phase:s.phase,step:s.step,round:s.round,deadline:s.deadline,ended:s.ended,
     title,description,turn,players:s.players.map(q=>publicPlayer(s,q)),
     actions:actionsFor(s,p),log:s.log.slice()};
+  // Only public bounds and settled counts belong in shared visualizations.
+  v.duration=s.duration??null;
+  if(s.phase==='guess')v.bounds=[s.low,s.high];
+  if(s.game==='vote'&&(s.phase==='reveal'||s.ended)){
+    for(const entry of v.players)entry.votes=player(s,entry.id).votes;
+  }
   if(!s.ended){
+    if(s.game==='wolf')v.myRole=p.role;
     if(isVote(s))v.turn=(submitted(s,p)?'已提交':'匿名投票')+' · '+Object.keys(s.answers).length+'/'+alive(s).length;
     if(s.phase==='night'&&submitted(s,p))v.turn='已提交 · 夜间行动';
     const round=s.game==='vote'?'第 '+s.round+' / 5 题':s.game==='bomb'?'第 '+s.round+' / 3 轮':'第 '+s.round+' 轮';

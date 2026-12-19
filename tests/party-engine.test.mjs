@@ -225,3 +225,28 @@ test('witch can only save herself on the first night; hunter shot resolves befor
   actAs(voted,105,'pass');
   assert.equal(voted.phase,'night');assert.equal(voted.round,2);
 });
+
+test('room presentation only receives the current public bounds, settled votes and its own wolf card',()=>{
+  const bomb=game('bomb',3);
+  const first=viewGame(bomb,101);
+  assert.deepEqual(first.bounds,[1,100]);
+  assert.equal(first.duration,18);
+  assert.equal(first.bomb,undefined);
+  actAs(bomb,bomb.players[bomb.next].id,'guess',bomb.bomb===1?100:1);
+  assert.deepEqual(viewGame(bomb,102).bounds,[bomb.low,bomb.high]);
+  const poll=game('vote',3);
+  actAs(poll,101,'vote',102);
+  assert.ok(viewGame(poll,103).players.every(p=>p.votes==null));
+  actAs(poll,102,'vote',102);actAs(poll,103,'vote',101);
+  assert.deepEqual(viewGame(poll,103).players.map(p=>p.votes),[1,2,0]);
+  tick(poll,poll.deadline);
+  assert.ok(viewGame(poll,103).players.every(p=>p.votes==null));
+  const wolves=wolfTable();
+  for(const p of wolves.players){
+    const v=viewGame(wolves,p.id);
+    assert.equal(v.myRole,p.role);
+    assert.ok(v.players.every(q=>!q.role&&!q.myRole));
+  }
+  assert.equal(viewGame(game('spy',4),101).myRole,undefined);
+});
+

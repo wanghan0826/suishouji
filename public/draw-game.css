@@ -146,3 +146,215 @@ body.draw-immersive #drawRoom .draw-board-wrap{background-color:#e4e7f1;backgrou
  .draw-immersive #drawProgress,.draw-immersive #drawSync{font-size:11px}
 }
 
+
+
+/* The live board and its controls use the same sizing tokens as canvasHeightForRoom. */
+body.draw-page{
+ --ink-bar:44px;--ink-heading:38px;--ink-palette:91px;--ink-foot:30px;
+ --ink-audience:122px;--ink-guess:174px;--ink-panel:var(--surface);
+ --ink-soft:color-mix(in srgb,var(--accent) 9%,var(--surface));
+ --ink-tint:color-mix(in srgb,var(--accent) 4%,var(--surface))
+}
+.ink-icon{width:18px;height:18px;display:inline-block;vertical-align:middle;flex:none;pointer-events:none}
+.draw-immersive #drawRoom{grid-template-rows:var(--ink-bar) minmax(0,1fr);padding-top:env(safe-area-inset-top)}
+.draw-immersive #drawRoom .draw-room-bar{
+ background:linear-gradient(105deg,#26336b,#483ec3 70%,#5249cf);color:white;
+ gap:4px;padding:0 10px;border:0;border-radius:0;display:flex;align-items:center
+}
+.draw-immersive #drawPhase{display:flex;gap:7px;align-items:center;color:inherit;font-size:14px;line-height:1.2}
+.draw-immersive #drawPhase::before{
+ content:'';width:28px;height:28px;border-radius:9px;flex:none;
+ background:url('/assets/prism-draw.webp') center / cover;box-shadow:0 0 0 1px #ffffff32
+}
+.draw-immersive #drawRoom .draw-room-buttons button{
+ color:white;min-height:32px;margin:0;padding:0 9px;font-size:12px;font-weight:550;
+ background:#ffffff17;box-shadow:none;border:1px solid #ffffff1c;border-radius:8px
+}
+.draw-immersive #drawRoom .draw-room-buttons button:hover{background:#ffffff30}
+.draw-immersive #drawRoom .draw-room-buttons #drawNext{background:#fefefe;color:#4238bf}
+body.draw-immersive #drawRoom .draw-board-panel{
+ grid-template-rows:var(--ink-heading) minmax(0,1fr) auto var(--ink-foot);
+ border:0;box-shadow:none;border-radius:0;overflow:hidden;background:var(--surface)
+}
+.draw-immersive .draw-board-heading{position:relative;border:none;gap:5px;padding:0 12px;background:var(--ink-tint)}
+.draw-immersive #drawWord{font-size:15px;color:var(--text)}
+.draw-immersive .ink-time{display:flex;align-items:center;gap:5px;color:var(--accent)}
+.ink-time .ink-icon{width:16px;height:16px}
+.draw-immersive #drawTimer{font-size:15px}
+.draw-immersive #inkMeter{
+ position:absolute;left:0;right:0;bottom:0;height:3px;transform-origin:left;
+ transition:transform .35s ease-out;background:linear-gradient(90deg,#574cf6,#31b3e5,#39caa4)
+}
+.ink-time:has([data-urgent=true]){color:#df4235}
+.ink-time:has([data-urgent=true])+#inkMeter{background:#df4235}
+body.draw-immersive #drawRoom .draw-board-wrap{background-color:#f3f5fd;background-size:12px 12px;background-image:radial-gradient(#dbe1f4 .8px,transparent .8px)}
+body.draw-immersive #drawRoom #drawCanvas{background:transparent}
+.draw-immersive #drawBubbles{height:56px}
+.draw-immersive #drawBubbles span{background:#242352cc;color:white;font-weight:600;line-height:23px;padding:1px 10px;border:none}
+.draw-immersive #drawRoom .draw-board-footer{padding:0 10px;background:var(--ink-tint)}
+.draw-immersive #drawBubbleToggle{border:none;background:var(--ink-soft);border-radius:7px;font-weight:600}
+.draw-immersive #drawBubbleToggle[aria-pressed=false]{background:var(--surface2);color:var(--text2)}
+.draw-immersive #drawProgress{font-weight:650;color:var(--text)}
+.draw-immersive #drawSync{font-size:11px}
+.draw-immersive #drawSync::before{content:'';display:inline-block;width:6px;height:6px;vertical-align:1px;border-radius:50%;background:currentColor;margin-right:5px}
+.draw-immersive #drawSync[data-live=true]::before{background:#20af83;box-shadow:0 0 0 2px #20af831a}
+
+/* Compact two-row palette. No horizontal scrolling required. */
+.draw-immersive #drawRoom #drawTools{
+ --gap:4px;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));
+ grid-template-rows:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:stretch;
+ width:100%;height:var(--ink-palette);max-width:none;overflow:visible;
+ padding:5px 8px;background:var(--surface);border-top:1px solid var(--border)
+}
+.draw-immersive #drawRoom #drawColors,.draw-immersive #drawRoom #drawShapes,.draw-immersive #drawRoom .brush-widths{
+ display:grid;min-width:0;gap:var(--gap);padding:0;margin:0;max-width:none
+}
+.draw-immersive #drawRoom #drawColors{grid-column:1/8;grid-row:1;grid-template-columns:repeat(7,minmax(0,1fr))}
+.draw-immersive #drawRoom #drawShapes{grid-column:1/6;grid-row:2;grid-template-columns:repeat(4,minmax(0,1fr))}
+.draw-immersive #drawRoom .brush-widths{grid-column:6/-1;grid-row:2;grid-template-columns:repeat(4,minmax(0,1fr))}
+.draw-immersive #drawRoom #drawUndo{grid-column:8;grid-row:1}
+.draw-immersive #drawRoom #drawClear{grid-column:9;grid-row:1}
+body.draw-immersive #drawRoom #drawTools button{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+ width:100%;min-width:0;margin:0;min-height:0;padding:0;height:100%;
+ font-size:10px;font-weight:600;line-height:1.1;color:var(--text);
+ background:var(--surface2);box-shadow:none;border:none;border-radius:8px;
+ touch-action:manipulation;cursor:pointer;transition:background .15s,color .15s
+}
+.draw-immersive #drawRoom #drawTools button:disabled{opacity:.45;cursor:default}
+.draw-immersive #drawRoom #drawTools button:active:not(:disabled){transform:scale(.96)}
+.draw-immersive #drawRoom #drawTools button .ink-icon{width:17px;height:17px}
+.draw-immersive #drawRoom #drawTools .brush-widths button{gap:4px}
+.draw-immersive #drawRoom #drawTools .brush-widths button::before{width:19px}
+.draw-immersive #drawRoom #drawTools .brush-widths button[aria-pressed=true],
+.draw-immersive #drawRoom #drawTools .brush-eraser[aria-pressed=true]{color:white;background:#5347da}
+.draw-immersive #drawRoom #drawTools #drawClear{color:#c94231;background:#fff0ec}
+.draw-immersive #drawRoom #drawTools .draw-color:not(.brush-eraser){background:none}
+.draw-immersive #drawRoom .draw-color:not(.brush-eraser)::before{border:0;width:min(25px,76%);height:auto;aspect-ratio:1;box-shadow:inset 0 -2px 2px #1c154420}
+.draw-immersive #drawRoom .draw-color:not(.brush-eraser)[aria-pressed=true]::before{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--brush)}
+.draw-immersive #drawRoom .draw-color:not(.brush-eraser)[aria-pressed=true]::after{content:'';position:absolute;width:9px;height:5px;transform:translateY(-2px) rotate(-45deg);border-left:2px solid white;border-bottom:2px solid white}
+
+/* Word picks and point feedback. */
+.draw-immersive #drawRoom #drawChoosePanel{
+ background:radial-gradient(circle at 50% 0%, #8a78fa28, transparent 52%),var(--surface);
+ padding:16px;gap:12px
+}
+.draw-immersive #drawRoom #drawChoosePanel:before{width:clamp(100px,20vw,196px);height:auto;aspect-ratio:1.8;transform:rotate(-4deg);border-radius:20px;box-shadow:0 8px 18px #3927ad23}
+.draw-immersive #drawChooseTitle{font-size:clamp(19px,3.4vw,27px);line-height:1.2}
+.draw-immersive #drawChooseHint{font-size:13px;margin:0}
+.draw-immersive #drawWordChoices{gap:10px;margin-top:6px}
+.draw-immersive #drawWordChoices button{
+ --card:#1964ca;display:flex;flex-direction:column;align-items:center;padding:12px 5px;
+ background:linear-gradient(160deg,color-mix(in srgb,var(--card) 11%,var(--surface)),var(--surface));
+ border:1px solid color-mix(in srgb,var(--card) 30%,var(--surface));box-shadow:0 4px 0 color-mix(in srgb,var(--card) 13%,transparent);
+ min-height:clamp(114px,18vh,166px);gap:10px
+}
+.draw-immersive #drawWordChoices [data-level="1"]{--card:#8650dc}
+.draw-immersive #drawWordChoices [data-level="2"]{--card:#ce5523}
+.draw-immersive #drawWordChoices button:is(:focus-visible,:hover){outline:2px solid var(--card);outline-offset:2px}
+.draw-immersive #drawWordChoices button span{color:white;background:var(--card);border-radius:12px;padding:3px 11px;font-size:12px;line-height:1.3;font-weight:650}
+.draw-immersive #drawWordChoices button strong{font-size:clamp(16px,3vw,24px);line-height:1.25}
+.draw-immersive #drawWordChoices button small{font-size:12px}
+.draw-immersive #drawRoom .draw-audience-panel{padding-inline:10px;min-width:0}
+.draw-immersive #drawRoom .draw-audience-title{font-weight:700;color:var(--text)}
+.draw-immersive .draw-audience-title button{color:var(--accent);text-decoration:none;font-size:12px}
+.draw-immersive #drawRoom #drawPlayers .draw-player{padding:5px 8px;background:var(--surface2);border-radius:9px;line-height:1.35}
+.draw-immersive #drawRoom #drawPlayers [data-drawing=true]{background:var(--ink-soft)}
+.draw-immersive #drawRoom #drawPlayers [data-guessed=true]{background:color-mix(in srgb,#17bc96 15%,var(--surface))}
+.draw-immersive #drawRoom #drawPlayers .draw-player-role{font-size:11px;color:var(--accent);font-weight:600}
+.draw-immersive #drawRoom .draw-player .draw-player-nickname{font-size:12px}
+.draw-immersive #drawRoom #drawPlayers strong{font-size:12px;color:var(--accent);white-space:nowrap}
+.draw-immersive #drawRoom #drawMessages p{font-size:13px;overflow-wrap:anywhere}
+.draw-immersive #drawRoom #drawMessages p strong{color:var(--accent)}
+.draw-immersive #drawRoom #drawGuessForm{min-width:0;z-index:1;position:static}
+.draw-immersive #drawRoom #drawGuess{font-size:16px;padding:7px 12px;min-width:0;border-radius:11px}
+.draw-immersive #drawRoom #drawGuess:focus{outline:2px solid var(--accent);outline-offset:-2px}
+.draw-immersive #drawRoom #drawGuessSubmit{min-height:42px;border-radius:11px;width:76px}
+.draw-immersive #drawRoom #drawGuessFeedback{font-size:11px}
+.draw-immersive.draw-break #drawRoom #drawResult{padding:14px 16px max(14px,env(safe-area-inset-bottom));background:var(--ink-tint);gap:8px}
+.draw-immersive.draw-break #drawResult[data-reason=score]{background:linear-gradient(121deg,#25bb9517,#6442dc16),var(--surface)}
+.draw-immersive.draw-break #drawResult[data-reason=clear]{background:linear-gradient(121deg,#f5af4d17,#e7474316),var(--surface)}
+.draw-immersive.draw-break #drawRoom #drawResultTitle{font-size:17px;font-weight:800;letter-spacing:-.3px;color:var(--text)}
+.draw-immersive.draw-break #drawRoom #drawSave{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;background:var(--pr-button);color:white;border:0}
+.draw-immersive.draw-break #drawResult .draw-score-pill{font-size:13px;font-weight:650;padding:6px 10px;box-shadow:var(--pr-depth)}
+.draw-immersive.draw-break #drawResult #drawScoringNote{font-size:12px;line-height:1.6}
+.draw-settled #drawFinished .eyebrow{display:flex;gap:6px;align-items:center;margin-bottom:6px;color:var(--accent)}
+.draw-settled #drawMedals li:first-child{color:var(--text);background:linear-gradient(105deg,#ffd97350,#fffaf225),var(--surface);border:1px solid #ffba4d66}
+.draw-settled #drawMedals li{padding:13px;border-radius:10px}
+.draw-settled #drawMedals b{text-align:center}
+.draw-settled #drawMedals li:first-child b{color:#8a4202;background:#ffdf99;border-radius:8px}
+
+
+@media(max-width:849px) and (min-height:521px),(max-width:619px){
+ body.draw-immersive:not(.draw-break) #drawRoom .draw-layout{
+  grid-template-rows:minmax(0,1fr) calc(var(--ink-guess) + env(safe-area-inset-bottom))
+ }
+ body.draw-immersive.draw-artist:not(.draw-break) #drawRoom .draw-layout{
+  grid-template-rows:minmax(0,1fr) calc(var(--ink-audience) + env(safe-area-inset-bottom))
+ }
+ body.draw-immersive:not(.draw-break) #drawRoom .draw-audience-panel{grid-template-rows:31px 36px minmax(0,1fr)}
+ body.draw-immersive:not(.draw-break) #drawRoom .draw-side{display:block}
+ body.draw-immersive #drawRoom #drawPlayers{display:flex;overflow:auto;flex-wrap:nowrap}
+ body.draw-immersive #drawRoom #drawPlayers .draw-player{white-space:nowrap;flex:none;width:auto}
+ .draw-immersive #drawRoom #drawWordChoices button{min-height:120px}
+}
+@media(min-width:850px),(min-width:620px) and (max-height:520px){
+ .draw-immersive #drawRoom .draw-audience-panel{padding:14px;grid-template-rows:auto auto minmax(0,1fr);gap:10px}
+ .draw-immersive #drawRoom #drawPlayers{gap:5px;max-height:45dvh}
+ .draw-immersive #drawRoom #drawPlayers .draw-player{padding:10px;align-items:center}
+ .draw-immersive #drawRoom #drawPlayers .draw-player-nickname{font-size:14px;max-width:100%}
+ .draw-immersive #drawRoom #drawPlayers .draw-player-name{min-width:0;overflow:hidden}
+ .draw-immersive #drawRoom #drawPlayers .draw-player-role{flex:none}
+ .draw-immersive #drawRoom .draw-side{border-top:1px solid var(--border);padding-top:8px}
+ .draw-immersive #drawRoom #drawTools .draw-color:not(.brush-eraser)::before{width:27px}
+}
+@media(min-width:1090px){
+ body.draw-page{--ink-palette:58px;--ink-bar:56px;--ink-heading:48px;--ink-foot:38px}
+ body.draw-immersive #drawRoom #drawTools{
+  grid-template-columns:minmax(0,4fr) minmax(0,7fr) minmax(0,4fr) 42px 42px;
+  grid-template-rows:1fr;padding:7px 14px;gap:8px;max-width:1050px;margin:auto
+ }
+ body.draw-immersive #drawRoom #drawTools>*{grid-column:auto;grid-row:1}
+ body.draw-immersive #drawRoom #drawTools button{gap:3px;font-size:11px}
+ body.draw-immersive #drawRoom .draw-room-bar{padding:0 18px}
+ body.draw-immersive #drawRoom #drawPhase{font-size:17px}
+ body.draw-immersive #drawRoom #drawWord{font-size:18px}
+}
+@media(max-width:380px){
+ .draw-immersive #drawRoom .draw-room-bar{padding:0 6px}
+ .draw-immersive #drawRoom #drawPhase{font-size:12px}
+ .draw-immersive #drawRoom #drawPhase:before{display:none}
+ .draw-immersive #drawRoom .draw-room-buttons button{padding:0 6px;font-size:11px}
+ .draw-immersive #drawRoom #drawTools{padding-inline:4px;--gap:2px}
+ .draw-immersive #drawRoom .draw-audience-title{font-size:12px}
+ .draw-immersive #drawRoom #drawChoosePanel{padding:10px;gap:9px}
+ .draw-immersive #drawRoom #drawWordChoices{gap:6px}
+ .draw-immersive #drawRoom #drawWordChoices button strong{font-size:15px}
+}
+@media(max-height:660px){
+ body.draw-page{--ink-bar:39px;--ink-heading:32px;--ink-palette:78px;--ink-foot:26px;--ink-guess:158px;--ink-audience:104px}
+ .draw-immersive #drawRoom #drawTools{padding-block:3px;row-gap:3px}
+ .draw-immersive #drawRoom #drawTools .ink-icon{width:15px;height:15px}
+ .draw-immersive #drawRoom #drawChoosePanel:before{display:none}
+ .draw-immersive #drawRoom #drawWordChoices button{min-height:90px;gap:6px}
+ .draw-immersive #drawRoom #drawWordChoices button strong{font-size:16px}
+}
+@media(max-height:520px){
+ body.draw-page{--ink-palette:68px;--ink-bar:36px;--ink-heading:30px;--ink-foot:25px}
+ .draw-immersive #drawRoom #drawTools button .ink-icon{width:15px;height:15px}
+ .draw-immersive #drawRoom #drawTools .draw-color:not(.brush-eraser)::before{width:21px}
+ .draw-immersive #drawRoom #drawTools .brush-widths button{gap:2px}
+ .draw-immersive #drawRoom #drawTools .brush-widths button::before{width:15px}
+ .draw-immersive #drawRoom #drawChoosePanel{gap:5px;padding:8px 10px}
+ .draw-immersive #drawRoom #drawWordChoices button{padding:7px 2px}
+ .draw-immersive #drawRoom .draw-audience-panel{padding:3px 8px 4px;gap:2px}
+ .draw-immersive #drawRoom #drawPlayers{max-height:26dvh;margin:0}
+ .draw-immersive #drawRoom #drawPlayers .draw-player{padding:4px 7px}
+ .draw-immersive #drawRoom #drawPlayers .draw-player-nickname{font-size:12px}
+ .draw-immersive #drawRoom .draw-audience-title{font-size:12px}
+}
+html[data-sj-keyboard=true] .draw-immersive:not(.draw-artist):not(.draw-break) #drawRoom .draw-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 94px}
+html[data-sj-keyboard=true] .draw-immersive:not(.draw-break) #drawRoom .draw-audience-panel{grid-template-rows:minmax(0,1fr);padding-bottom:4px}
+html[data-sj-keyboard=true] .draw-immersive .draw-audience-title,html[data-sj-keyboard=true] .draw-immersive #drawRoom #drawPlayers{display:none!important}
+@media(prefers-reduced-motion:reduce){.draw-immersive #inkMeter{transition:none}}
+

@@ -230,3 +230,68 @@
 .mj-table .mj-tile.can-listen::after{right:-1px;bottom:-2px;padding:0 1px;line-height:1.05}
 .mahjong-page .mj-table #mjDiscard.confirm-skip{font-size:12px;white-space:nowrap}
 .mj-table .mj-felt::after{display:none}
+
+/* Blue-green baize and brass rail. Space for actions is reserved by fitRivers. */
+.mahjong-page .mj-table{
+  background:repeating-linear-gradient(100deg,#42515613 0 1px,transparent 1px 4px),radial-gradient(ellipse at 50% 8%,#265063,#112939 75%,#091521);
+}
+.mj-table .mj-table-toolbar{background:#091a2abf;box-shadow:inset 0 -1px #88b4b44d}
+.mj-board::before{background:linear-gradient(160deg,#fff2ae 0%,#b48849 12%,#e4be7d 26%,#7b5829 43%,#edc579 60%,#916b33 80%,#ffe298)}
+.mj-board::after{
+  inset:0 calc(5% + 5px);
+  background:
+    repeating-linear-gradient(125deg,transparent 0 2px,#c4ffee08 2px 3px),
+    repeating-linear-gradient(55deg,transparent 0 2px,#00392712 2px 3px),
+    radial-gradient(ellipse at 48% 45%,#239887 0%,#12776c 42%,#075756 66%,#09383f 93%);
+  box-shadow:inset 0 10px 15px #041f2a5e,inset 0 -20px 40px #041b2777;
+}
+.mj-table .mj-felt::before{
+  inset:7% 20% 21%;border:1px solid #afecca29;border-radius:9%;
+  background:linear-gradient(45deg,#b5e9c105 25%,transparent 25% 75%,#b5e9c105 75%) 0 0 / 16px 16px;
+  box-shadow:inset 0 0 0 3px #0851533d,inset 0 0 0 4px #ace1c31c;
+}
+.mj-river:is([data-side=left],[data-side=right]){--pile-offset:var(--pile-offset-x)}
+.mj-river:is([data-side=top],[data-side=bottom]){--pile-offset:var(--pile-offset-y)}
+.mj-table .mj-river-tiles{grid-template-columns:repeat(var(--pile-cols),var(--pile-tile))!important}
+.mahjong-page .mj-table .mj-river{background:#00292326;border:1px solid #a8f9da35;border-radius:5px;box-shadow:inset 0 1px 4px #002b3780}
+.mahjong-page .mj-table .mj-river:hover{background:#e4fecc18}
+.mj-river .mj-river-label{display:none!important}
+.mj-river.mj-roomy:is([data-side=top],[data-side=bottom]) .mj-river-label{display:block!important;top:-22px;width:41px;font-size:10px;left:0;color:#d7f5de}
+.mj-river.mj-roomy[data-side=top] .mj-river-label{transform:rotate(180deg)}
+.mj-river-tile{filter:drop-shadow(0 2px 1px #002720aa)}
+.mj-river-tile.is-last{z-index:1}
+.mj-river-tile.is-last::after{inset:-1px;border:2px solid #ff9a1b;box-shadow:0 0 0 1px #ffed93,0 0 9px #fce35ebd;background:#ffd05130}
+.mj-river-tile.is-last::before{content:'';position:absolute;z-index:2;right:-3px;top:-3px;width:7px;height:7px;border-radius:50%;background:#fe7121;border:1px solid #fffac6;box-shadow:0 1px 6px #954217}
+.mj-table .mj-table-center .mj-compass{background:radial-gradient(ellipse at 50% 48%,#154652,#082634 68%,#476b6a);border:1px solid #efd59a;box-shadow:0 3px 0 #002e34,0 6px 7px #0228346b,inset 0 0 0 2px #10333a,inset 0 0 0 3px #9abdae59;border-radius:12px}
+.mj-table .mj-compass b{color:#aad3be}
+.mj-table .mj-compass b.is-active{color:#2a2913;background:#ffdc79;box-shadow:0 0 10px #ffe56caa}
+.mj-table .mj-compass strong{font-size:clamp(17px,calc(var(--mj-compass-h)*.32),24px);text-shadow:0 1px 2px #141b13}
+.mj-table .mj-compass small{font-size:clamp(8px,calc(var(--mj-compass-h)*.16),12px);color:#d1f0e5}
+.mj-table .mj-rack{filter:drop-shadow(2px 4px 2px #042522aa)}
+.mj-table .mj-rack i{border:1px solid #175a40;border-top:4px solid #faf6dd;background:linear-gradient(118deg,#62bc8c,#03714a 65%,#04513e);box-shadow:inset 1px 0 #98d9aa77,inset -1px -2px #053b3e59}
+.mj-table .mj-seat:is([data-side=left],[data-side=right]) .mj-rack i{background:linear-gradient(165deg,#5eb98a,#168359 51%,#005039);border-top:1px solid #479478}
+.mj-table .mj-seat[data-side=left] .mj-rack i{border-left:4px solid #faf6dd}
+.mj-table .mj-seat[data-side=right] .mj-rack i{border-right:4px solid #faf6dd}
+.mj-table .mj-mini-melds{filter:drop-shadow(1px 2px 1px #003638bd)}
+.mj-table .mj-opponent-info{background:linear-gradient(#08192585,#081925cf);border-radius:5px;padding:2px 3px}
+.mj-table .mj-opponent.is-turn .table-avatar{box-shadow:0 0 0 2px #ffe89b,0 0 14px #ffd769b5}
+.mahjong-page .mj-table .mj-tile{filter:drop-shadow(0 4px 2px #001f26bb)}
+.mahjong-page .mj-table .mj-tile[aria-pressed=true]{filter:drop-shadow(0 4px 5px #ffd15b99);outline:2px solid #ffe19b}
+.mj-table .mj-tile:before{content:'';position:absolute;inset:1% 2% 9%;border-radius:4px;box-shadow:inset 0 -2px 3px #9d7f4f38,inset 1px 3px 3px #fff;pointer-events:none}
+.mahjong-page .mj-table #mjDiscard:not(:disabled):not(.confirm-skip),.mahjong-page .mj-actions button:not(.mj-hu):not(.mj-pass){background:linear-gradient(#fff0a7,#f5b94f);border:1px solid #fff0ab;color:#573008;box-shadow:0 3px 0 #ae6124,0 5px 5px #0e2b2e55;border-radius:9px}
+.mahjong-page .mj-table .mj-actions button{padding-inline:1px;min-width:0;overflow-wrap:anywhere}
+@media(orientation:landscape) and (max-height:360px),(orientation:portrait) and (pointer:coarse) and (max-width:360px){
+ .mj-table .mj-compass [data-side=top]{top:2px}.mj-table .mj-compass [data-side=bottom]{bottom:2px}
+ .mj-table .mj-compass b{font-size:8px;line-height:8px}
+ .mj-table .mj-compass small{line-height:8px}
+}
+
+
+/* Keep the outer melds, concealed tiles and upper seat clear of the selection strip. */
+.mj-table .mj-seat[data-side=top] .mj-opponent{left:70%;width:8.6%}
+.mj-table .mj-seat[data-side=left] .mj-mini-melds{top:72%}
+.mj-table .mj-seat[data-side=right] .mj-mini-melds{top:10%}
+.mj-table .mj-seat:is([data-side=left],[data-side=right]) .mj-rack{top:20%}
+.mj-table .mj-hand-label{left:10%;width:90%}
+.mj-table .mj-compass b.is-active{padding:0 2px}
+

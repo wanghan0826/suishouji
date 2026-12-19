@@ -137,25 +137,37 @@
       const need=Math.max(0,3-room.members.length);
       $('drawRole').textContent=room.members.length+' / 10 人 · '+(room.mode==='party'&&need?'再来 '+need+' 人就能开局':room.hostId===userId?'可以开始了':'等待房主开始');
     }
-    $('drawProgress').textContent=room.turn?room.turn.correctCount+' / '+room.turn.eligibleCount+' 人猜中':'等待朋友加入';
+    $('drawProgress').textContent=room.turn&&!room.turn.eligibleCount?'单人练习':room.turn?room.turn.correctCount+' / '+room.turn.eligibleCount+' 人猜中':'等待朋友加入';
     $('drawGuessFeedback').textContent=room.turn?.myRank&&room.phase==='playing'?'你第'+room.turn.myRank+'个猜中，暂定 +'+room.turn.provisional+' 分。'+(room.mode==='studio'?'等待本轮结算。':'全员猜中会全员清零。'):room.phase==='playing'?$('drawGuessFeedback').textContent:'';
     const cancel=['left','skip'].includes(room.turn?.reason),all=room.turn?.reason==='all';
-    $('drawScoringNote').textContent=room.mode==='studio'?'猜中依次100 / 80 / 60 / 40 / 20分，画者每位猜中者+10分。':'分数以本轮最终结算为准；所有猜题者都猜中，全员0分。';$('drawResult').hidden=!room.turn||['choosing','playing'].includes(room.phase);$('drawResultTitle').textContent=all?(room.mode==='studio'?'全部猜中了！本轮正常得分':'太好猜了！本轮全员 0 分'):cancel?(room.turn.reason==='left'?'有玩家离开，本轮取消计分':'房主跳过本轮，全员 0 分'):'本轮结算';
+    $('drawScoringNote').textContent=room.mode==='studio'?'猜中依次100 / 80 / 60 / 40 / 20分，画者每位猜中者+10分。':'分数以本轮最终结算为准；所有猜题者都猜中，全员0分。';$('drawResult').hidden=!room.turn||['choosing','playing'].includes(room.phase);$('drawResultTitle').textContent=all?(room.mode==='studio'?'全部猜中！':'太好猜了！本轮全员 0 分'):cancel?(room.turn.reason==='left'?'有玩家离开，本轮取消计分':'房主跳过本轮，全员 0 分'):'本轮结算';
     $('drawRoundScores').replaceChildren(...(room.turn?.scores?.length?room.turn.scores.map(s=>make('span','@'+playerName(room.members.find(m=>m.id===s.userId))+' +'+s.points,'draw-score-pill')):[make('span','本轮没有新增积分','draw-muted')]));
     $('drawPlayers').replaceChildren(...room.members.map(m=>{const e=make('div',undefined,'draw-player');e.dataset.drawing=String(m.id===room.turn?.drawerId&&room.phase==='playing');e.dataset.guessed=String(m.guessed);const name=make('span',undefined,'draw-player-name');name.append(make('span',m.name,'draw-player-nickname'),make('span',(m.seat+1)+'号','draw-player-seat'));e.append(name,make('small',m.id===userId?'我':m.id===room.turn?.drawerId?'画手':m.id===room.hostId?'房主':'','draw-player-role'),make('strong',m.score+'分'+(m.guessed&&room.phase==='playing'?' · +'+(room.mode==='studio'?Math.max(20,100-(m.rank-1)*20):room.turn.eligibleCount-m.rank+1)+'待结算':'')));return e;}));
     $('drawRanking').replaceChildren(...[...room.members].sort((a,b)=>b.score-a.score||a.seat-b.seat).map((m,i)=>{const row=make('li');row.append(make('span',(i+1)+'名','draw-rank-number'),make('span',playerName(m)),make('strong',m.score+' 分'));return row;}));
+    $('drawResult').dataset.reason=cancel?'skip':room.mode==='party'&&all?'clear':room.turn?.correctCount?'score':'normal';
     const chat=$('drawMessages'),atEnd=chat.scrollHeight-chat.scrollTop-chat.clientHeight<50;
     chat.replaceChildren(...room.messages.map(m=>{if(!seenMessages.has(m.id)){seenMessages.add(m.id);if(previous&&room.phase==='playing')bubble('@'+playerName(m)+'：'+m.text);}const row=make('p');row.append(make('strong','@'+playerName(m)+' '),document.createTextNode(m.text));return row;}));
     for(const m of room.members.filter(m=>m.guessed)){if(previous&&!previous.members.find(v=>v.id===m.id)?.guessed&&room.phase==='playing')bubble('@'+playerName(m)+' 猜中了！');const row=make('p',undefined,'draw-guessed-message');row.append(make('strong','@'+playerName(m)+' '),document.createTextNode('第'+m.rank+'个猜中了！'));chat.append(row);}
     if(!chat.childNodes.length)chat.append(make('p',room.phase==='lobby'?'朋友的猜测会出现在这里。':room.phase==='choosing'?'画手正在选题，稍等一下。':'试试你的第一个答案吧。','draw-muted'));if(atEnd)chat.scrollTop=chat.scrollHeight;
     $('drawQuickInvite').hidden=finished||room.mode!=='studio'||room.phase==='lobby';
-    $('drawPlayers').previousElementSibling.firstChild.textContent=room.phase==='lobby'?'已入座的玩家 ':'观众动态 · 分数与回答 ';$('drawInvite').hidden=room.phase!=='lobby';$('drawInviteURL').value=location.origin+'/draw/'+token;$('drawFinished').hidden=!['finished','closed'].includes(room.phase);$('drawSave').hidden=!room.turn||!room.turn.answer||['choosing','playing'].includes(room.phase);
-    const selecting=room.phase==='choosing',canChoose=selecting&&room.turn?.drawerId===userId;$('drawChoosePanel').hidden=!selecting;$('drawChooseTitle').textContent=canChoose?'选一个你想画的词':'画手正在选题';$('drawChooseHint').textContent=canChoose?'20秒内三选一，选定后开始90秒绘画；超时随机选题。':'选好后开始猜题，候选词仅画手可见。';
-    const chooseRound=room.round,choiceKey=canChoose?room.round+':'+JSON.stringify(room.turn.choices):'';if($('drawWordChoices').dataset.key!==choiceKey){$('drawWordChoices').dataset.key=choiceKey;$('drawWordChoices').replaceChildren(...(canChoose?room.turn.choices.map(w=>{const b=make('button',undefined,'draw-choice-button');b.type='button';b.dataset.choice=String(w.index);b.setAttribute('aria-label','选择题目：'+w.text);b.append(make('small',['普通','进阶','烧脑'][w.difficulty]+' · '+w.category),make('strong',w.text));b.onclick=()=>action('choose',{round:chooseRound,choice:w.index});return b;}):[]));}
+    $('drawPlayers').previousElementSibling.firstChild.textContent=room.phase==='lobby'?'已入座的玩家 ':'本局积分 · '+room.members.length+' 人 ';$('drawInvite').hidden=room.phase!=='lobby';$('drawInviteURL').value=location.origin+'/draw/'+token;$('drawFinished').hidden=!['finished','closed'].includes(room.phase);$('drawSave').hidden=!room.turn||!room.turn.answer||['choosing','playing'].includes(room.phase);
+    const selecting=room.phase==='choosing',canChoose=selecting&&room.turn?.drawerId===userId;$('drawChoosePanel').hidden=!selecting;$('drawChooseTitle').textContent=canChoose?'选一个你想画的词':'画手正在选题';$('drawChooseHint').textContent=canChoose?'选好后有 90 秒作画，超时将随机选题。':'选好后开始猜题，候选词仅画手可见。';
+    const chooseRound=room.round,choiceKey=canChoose?room.round+':'+JSON.stringify(room.turn.choices):'';if($('drawWordChoices').dataset.key!==choiceKey){$('drawWordChoices').dataset.key=choiceKey;$('drawWordChoices').replaceChildren(...(canChoose?room.turn.choices.map(w=>{const b=make('button',undefined,'draw-choice-button');b.type='button';b.dataset.choice=String(w.index);b.dataset.level=String(w.difficulty);b.setAttribute('aria-label','选择题目：'+w.text);b.append(make('span',['普通','进阶','烧脑'][w.difficulty]),make('strong',w.text),make('small',w.category));b.onclick=()=>action('choose',{round:chooseRound,choice:w.index});return b;}):[]));}
     updateControls();countdown();
   }
-  function bubble(text){if(!bubblesOn||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const host=$('drawBubbles'),e=make('span',text);e.style.top=(host.childNodes.length%3)*28+'px';e.addEventListener('animationend',()=>e.remove(),{once:true});host.append(e);while(host.childNodes.length>4)host.firstChild.remove();}
-  function countdown(){if(!room)return;const now=Date.now()+clockOffset,end=room.phase==='choosing'?room.turn.chooseDeadline:room.phase==='playing'?room.turn.deadline:room.phase==='between'?room.nextAt:0,seconds=Math.max(0,Math.ceil((end-now)/1000));$('drawTimer').textContent=room.phase==='choosing'?'选题 '+seconds+'s':room.phase==='playing'?seconds+'s':room.phase==='between'?seconds+(room.mode==='studio'?'s 后换题':'s 后下一位'):'—';if(room.phase==='between')$('drawNext').disabled=busy||seconds>6;$('drawTimer').dataset.urgent=String(room.phase==='playing'&&seconds<=15);}
+  function bubble(text){if(!bubblesOn||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const host=$('drawBubbles'),e=make('span',text);e.style.top=(host.childNodes.length%2)*28+'px';e.addEventListener('animationend',()=>e.remove(),{once:true});host.append(e);while(host.childNodes.length>4)host.firstChild.remove();}
+  function countdown(){
+    if(!room)return;
+    const {phase,turn}=room,choosing=phase==='choosing',drawing=phase==='playing',revealing=phase==='between';
+    const end=choosing?turn.chooseDeadline:drawing?turn.deadline:revealing?room.nextAt:0;
+    const seconds=Math.max(0,Math.ceil((end-Date.now()-clockOffset)/1000));
+    const timer=$('drawTimer');
+    $('drawSync').dataset.live=String(stream?.readyState===1);
+    timer.textContent=choosing||drawing?seconds+' 秒':revealing?seconds+(room.mode==='studio'?' 秒后换题':' 秒后下一位'):'—';
+    if(revealing)$('drawNext').disabled=busy||seconds>6;
+    $('inkMeter').style.transform='scaleX('+Math.min(1,seconds/(drawing?90:choosing?20:8))+')';
+    timer.dataset.urgent=String(drawing&&seconds<=15||choosing&&seconds<=5);
+  }
   function connect(){
     if(stream||!token||!SJAuth.user||!room||document.hidden)return;
     if(!window.EventSource){$('drawSync').textContent='定时同步';return;}const version=epoch,id=SJAuth.user.id,source=new EventSource('/api/draw-game/'+token+'/events');stream=source;
@@ -186,11 +198,14 @@
       try{await api('/'+token+'/stroke',item.payload);if(queue[0]===item)queue.shift();if(!queue.length&&inkError){status('');inkError=false;}}catch(e){if(item.context!==epoch||item.user!==SJAuth.user?.id)return;inkError=!!e.network;status(e.network?'画笔尚未全部同步，恢复网络后会自动重试。':e.message);if(!e.network){for(const item of queue)board.delete(item.payload.opId);queue=[];stopStroke();redraw();await load();}break;}}
     }finally{sending=false;updateControls();}
   }
+  function setShape(mode){
+    tool=mode;
+    for(const b of $('drawShapes').children)b.setAttribute('aria-pressed',String(b.dataset.tool===mode));
+  }
   for(const b of $('drawShapes').children)b.onclick=()=>{
     if(path)return;
-    tool=b.dataset.tool;
-    for(const other of $('drawShapes').children)other.setAttribute('aria-pressed',String(b===other));
-    if(tool!=='free'&&brushColor==='#ffffff')$('drawColors').firstChild.click();
+    if(brushColor==='#ffffff')$('drawColors').firstChild.click();
+    setShape(b.dataset.tool);
   };
   function shapePoints(a,b,mode){
     const [x,y]=a,[u,v]=b;
@@ -212,7 +227,7 @@
     enqueue(true);path=null;pendingPoints=[];updateControls();
   }
   canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);canvas.addEventListener('lostpointercapture',end);
-  for(const color of COLORS){const button=make('button',undefined,'draw-color');button.type='button';button.style.setProperty('--brush',color);button.setAttribute('aria-label',color==='#ffffff'?'橡皮':'画笔颜色 '+color);button.setAttribute('aria-pressed',String(color===brushColor));if(color==='#ffffff'){button.textContent='擦';button.title='橡皮擦';button.classList.add('brush-eraser');}button.onclick=()=>{brushColor=color;if(color==="#ffffff")$("drawShapes").firstElementChild.click();for(const b of $('drawColors').children)b.setAttribute ('aria-pressed',String(b===button));};$('drawColors').append(button);}
+  for(const color of COLORS){const button=make('button',undefined,'draw-color');button.type='button';button.style.setProperty('--brush',color);button.setAttribute('aria-label',color==='#ffffff'?'橡皮':'画笔颜色 '+color);button.setAttribute('aria-pressed',String(color===brushColor));if(color==='#ffffff'){button.append($('inkEraser').content.cloneNode(true));button.title='橡皮擦';button.classList.add('brush-eraser');}button.onclick=()=>{if(path)return;brushColor=color;if(color==='#ffffff')setShape('free');for(const b of $('drawColors').children)b.setAttribute ('aria-pressed',String(b===button));};$('drawColors').append(button);}
   const widths=make('div',undefined,'brush-widths');
   widths.setAttribute('role','group');
   widths.setAttribute('aria-label','画笔粗细');
@@ -224,7 +239,7 @@
   for(const option of sizeSelect.options){
     const button=make('button',option.textContent);
     button.type='button';button.value=option.value;
-    button.style.setProperty('--weight',Math.max(2,Number(option.value)/2)+'px');
+    button.setAttribute('aria-label','笔粗 · '+option.textContent);button.style.setProperty('--weight',Math.max(2,Number(option.value)/2)+'px');
     button.onclick=()=>{sizeSelect.value=option.value;updateWidth();};
     widths.append(button);
   }
@@ -236,7 +251,17 @@
     e.preventDefault();$('drawUndo').click();
   });
   $('drawUndo').onclick=()=>action('undo',{round:room.round,epoch:room.turn.epoch});$('drawClear').onclick=()=>{if(confirm('清空本轮画板？已经同步的笔迹也会被清除。'))action('clear',{round:room.round,epoch:room.turn.epoch});};
-  $('drawCreate').onclick=()=>action('create',{mode:document.querySelector('[name=drawMode]:checked').value,canvasHeight:Math.max(480,Math.min(1600,Math.round(960*Math.max(160,innerHeight-(innerWidth<=760?400:370))/Math.max(200,innerWidth-(innerWidth>=850?Math.min(390,innerWidth*.29):0)))))});$('drawEnd').onclick=()=>{if(confirm('结束这个自由画室？本轮不计分，已结算积分保留。'))action('close');};$('drawLogin').onclick=login;$('drawJoinButton').onclick=()=>action('join');$('drawStart').onclick=()=>action('start');$('drawNext').onclick=()=>action('next',{round:room.round});$('drawSkip').onclick=()=>{const round=room.round;if(confirm('跳过本轮？本轮所有人都不加分。'))action('skip',{round});};$('drawLeave').onclick=()=>{if(confirm(room?.phase==='playing'?(room.mode==='studio'?(room.hostId===userId?'你是画者，离开将结束画室。确认离开？':'确认离开画室？可以通过邀请链接再次加入。'):'离开会取消本轮计分，且本局开始后无法重新加入。确认离开？'):'确认离开这个画室？'))action('leave');};$('drawNew').onclick=()=>{clearPrivate();token=null;history.pushState(null,'','/draw');$('drawLobby').hidden=false;$('drawCreate').hidden=false;load();};
+  // Set one shared canvas ratio for the whole room. Use the artist's layout,
+  // not the lobby's dimensions, so touch and replay coordinates stay identical.
+  function canvasHeightForRoom(){
+    const css=getComputedStyle(document.body);
+    const px=name=>parseFloat(css.getPropertyValue('--ink-'+name))||0;
+    const side=matchMedia('(min-width:850px), (min-width:620px) and (max-height:520px)').matches;
+    const width=innerWidth-(side?Math.min(390,Math.max(235,innerWidth*.29)):0);
+    const usable=innerHeight-px('bar')-px('heading')-px('palette')-px('foot')-(side?0:px('audience'));
+    return Math.min(1600,Math.max(480,Math.round(960*usable/Math.max(1,width))));
+  }
+  $('drawCreate').onclick=()=>action('create',{mode:document.querySelector('[name=drawMode]:checked').value,canvasHeight:canvasHeightForRoom()});$('drawEnd').onclick=()=>{if(confirm('结束这个自由画室？本轮不计分，已结算积分保留。'))action('close');};$('drawLogin').onclick=login;$('drawJoinButton').onclick=()=>action('join');$('drawStart').onclick=()=>action('start');$('drawNext').onclick=()=>action('next',{round:room.round});$('drawSkip').onclick=()=>{const round=room.round;if(confirm('跳过本轮？本轮所有人都不加分。'))action('skip',{round});};$('drawLeave').onclick=()=>{if(confirm(room?.phase==='playing'?(room.mode==='studio'?(room.hostId===userId?'你是画者，离开将结束画室。确认离开？':'确认离开画室？可以通过邀请链接再次加入。'):'离开会取消本轮计分，且本局开始后无法重新加入。确认离开？'):'确认离开这个画室？'))action('leave');};$('drawNew').onclick=()=>{clearPrivate();token=null;history.pushState(null,'','/draw');$('drawLobby').hidden=false;$('drawCreate').hidden=false;load();};
   $('drawNicknameOpen').onclick=()=>{const mine=room?.members.find(m=>m.id===userId);if(!mine||busy)return;$('drawNicknameInput').value=mine.name;$('drawNicknameIdentity').textContent='你的固定序号：'+(mine.seat+1)+'号';$('drawNicknameError').textContent='';$('drawNicknameDialog').showModal();$('drawNicknameInput').focus();$('drawNicknameInput').select();};
   $('drawNicknameCancel').onclick=()=>$('drawNicknameDialog').close();
   $('drawNicknameForm').onsubmit=async e=>{e.preventDefault();if(busy)return;const input=$('drawNicknameInput'),value=input.value.normalize('NFC').trim();if(!value||Array.from(value).length>20||/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(input.value)){$('drawNicknameError').textContent='请输入1–20字，不要包含换行或隐藏字符。';return;}const version=epoch,target=token;$('drawNicknameError').textContent='';const result=await action('nickname',{nickname:value});if(version!==epoch||target!==token)return;if(result)$('drawNicknameDialog').close();else $('drawNicknameError').textContent=$('drawError').textContent||'暂时没有保存成功，请重试。';};

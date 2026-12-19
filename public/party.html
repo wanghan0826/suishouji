@@ -17,25 +17,41 @@
  <nav id="paMore" aria-label="更多聚会游戏"></nav>
 </section>
 <section id="paRoom" hidden>
+ <header class="pa-room-head">
+   <a id="paBack">返回分厅</a><span id="paRoomCode"></span>
+   <button id="paCopy">复制邀请</button><button id="paShowSeats" hidden>查看成员</button>
+ </header>
  <div class="pa-board">
   <div class="pa-stage">
-   <header class="pa-room-head"><a id="paBack">返回分厅</a><span id="paRoomCode"></span><button id="paCopy">复制邀请</button></header>
-   <section class="pa-scene"><img alt="" id="paSceneArt"><div class="pa-scene-body">
-    <div class="pa-turn"><span id="paTurn"></span><strong id="paTime"></strong></div>
-    <h1 id="paQuestion"></h1><p id="paInfo"></p>
-   </div></section>
+   <section class="pa-scene">
+    <img alt="" id="paSceneArt">
+    <div class="pa-scene-body">
+     <div class="pa-turn"><span id="paTurn"></span><strong id="paTime"></strong></div>
+     <h1 id="paQuestion" aria-live="polite"></h1><p id="paInfo"></p>
+     <div id="paSteps" hidden></div>
+    </div>
+    <progress id="paClock" aria-label="本次行动剩余时间" hidden></progress>
+   </section>
    <section class="pa-box pa-play">
-    <div id="paSecret" hidden><button aria-expanded="false" id="paPeek"></button><strong id="paPrivate" hidden></strong></div>
+    <div id="paSecret" hidden>
+      <button aria-controls="paPrivate" aria-expanded="false" id="paPeek"></button>
+      <div id="paPrivate" hidden></div>
+    </div>
+    <div id="paSpot" hidden></div>
     <div id="paActions"></div>
    </section>
-   <section id="paFeed" class="pa-box" hidden><h2>牌局记录</h2><ol id="paLog"></ol></section>
+   <section id="paFeed" class="pa-box" hidden>
+    <header><h2>本局记录</h2><button id="paExpand" aria-expanded="false" aria-controls="paLog">展开全部</button></header>
+    <ol id="paLog"></ol>
+   </section>
   </div>
-  <aside class="pa-side"><section class="pa-box"><header><h2 id="paMembersTitle">玩家</h2><span id="paSeats"></span></header><ol id="paPlayers"></ol></section>
+  <aside class="pa-side"><section id="paRoster" tabindex="-1" class="pa-box"><header><h2 id="paMembersTitle">玩家</h2><span id="paSeats"></span></header><ol id="paPlayers"></ol></section>
    <details class="pa-box"><summary>玩法说明</summary><ol id="paHelp"></ol></details>
    <div class="pa-exit"><button id="paLeave">离开房间</button><button id="paTake" hidden>接任房主</button></div>
   </aside>
  </div>
 </section>
+
 <div id="paToast" role="status" hidden></div>
 <dialog id="paConfirm"><h2 id="paConfirmTitle"></h2><p id="paConfirmBody"></p><div><button id="paCancel">取消</button><button id="paYes" class="pa-primary">确认</button></div></dialog>
 </main>

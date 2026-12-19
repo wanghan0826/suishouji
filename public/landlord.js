@@ -227,10 +227,16 @@ import {classify, beats, rankOf} from './landlord-shapes.js';
     const active = room.turn === index;
     el.classList.toggle('is-turn',active);
     const portrait = chibiAvatar(player);
-    el.replaceChildren(portrait,
+    el.classList.toggle('is-owner',index===room.landlord);
+    el.classList.toggle('is-low',player.count<=2);
+    const fan=node('span','ll-deck');
+    fan.setAttribute('aria-label','还剩 '+player.count+' 张');
+    for(let i=0;i<Math.min(player.count,4);i++)fan.append(node('i'));
+    fan.append(node('b','',player.count));
+    el.replaceChildren(portrait,fan,
       node('span','ll-seat-mark',index === room.landlord ? '地主' : room.landlord === null ? '牌友' : '农民'),
       node('strong','',player.name),
-      node('small','',player.count+' 张 · '+player.score+' 分'),
+      node('small','',player.score+' 分'),
       node('span','ll-seat-action',room.phase === 'bidding' ?
         (room.bids[index] === null ? (active ? '叫分中' : '等待') : room.bids[index] ? '叫 '+room.bids[index]+' 分' : '不叫') :
         active ? '出牌中' : room.actions[index]?.pass ? '不出' : player.bot || player.away ? '托管' : '')
@@ -319,9 +325,15 @@ import {classify, beats, rankOf} from './landlord-shapes.js';
   },true);
 
   function seatPlay(root,index){
-    const move=room.actions[index];
+    const move=room.actions[index],seat=root.parentElement;
+    const signature=JSON.stringify([token,room.round,index,move]);
+    seat.classList.toggle('is-latest',room.tablePlay?.seat===index);
+    if(root._signature===signature)return;
+    root._signature=signature;
     root.replaceChildren();
-    root.parentElement.classList.toggle('is-latest',room.tablePlay?.seat===index);
+    seat.removeAttribute('aria-label');
+    seat.classList.toggle('is-heavy',['bomb','rocket'].includes(move?.shape?.kind));
+    seat.classList.toggle('is-long',(move?.cards?.length||0)>8);
     if(!move)return;
     if(move.pass){root.append(node('span','ll-pass','不出'));return;}
     const cards=move.cards||[];
@@ -350,6 +362,10 @@ import {classify, beats, rankOf} from './landlord-shapes.js';
   function renderTable() {
     const {me,turn,phase,tablePlay} = room;
     const bidding = phase === 'bidding';
+    $('llTable').classList.toggle('is-first',!tablePlay&&!bidding);
+    $('llTable').classList.toggle('is-bidding',bidding);
+    $('llTable').classList.toggle('is-owner',room.landlord===me);
+    $('llTable').classList.toggle('is-blast',!!tablePlay&&['bomb','rocket'].includes(tablePlay.shape.kind));
     opponent($('llLeft'),(me+2)%3);
     opponent($('llRight'),(me+1)%3);
     $('llBottom').replaceChildren(...(room.bottom.length ? room.bottom : [null,null,null]).map(value => card(value)));
@@ -357,12 +373,12 @@ import {classify, beats, rankOf} from './landlord-shapes.js';
     seatPlay($('llRightPlay'),(me+1)%3);
     seatPlay($('llLast'),me);
     $('llLastTitle').textContent = tablePlay
-      ? room.seats[tablePlay.seat].name + ' · ' + shapes[tablePlay.shape.kind]
-      : bidding ? room.redeal ? '三家都不叫，已重新发牌' : '叫 3 分直接成为地主' : '新一轮 · 领出任意合法牌型';
+      ? (tablePlay.seat===me?'你':room.seats[tablePlay.seat].name) + ' · ' + shapes[tablePlay.shape.kind] + ' · ' + tablePlay.cards.length + ' 张'
+      : bidding ? room.redeal ? '三家都不叫，已重新发牌' : '叫 3 分直接成为地主' : (turn===me?'轮到你 · 自由领出':'等待 '+room.seats[turn].name+' 领出');
     $('llClockLabel').textContent = (turn===me?'请':'')+(bidding ? '叫分' : '出牌');
     const myTurn = turn === me;
     $('llTurnStatus').textContent = myTurn ? (bidding ? '轮到你叫分' : '轮到你出牌') : '等 '+room.seats[turn].name+(bidding?' 叫分':' 出牌');
-    $('llSelf').replaceChildren(chibiAvatar(room.seats[me]),node('span','ll-self-name',room.seats[me].name + ' · ' + (room.landlord === null ? '待定' : room.landlord === me ? '地主' : '农民') + ' · ' + room.hand.length + ' 张'));
+    $('llSelf').replaceChildren(chibiAvatar(room.seats[me]),node('span','ll-self-name','你 · ' + (room.landlord === null ? '待定' : room.landlord === me ? '地主' : '农民') + ' · ' + room.hand.length + ' 张'));
     $('llMultiplier').textContent = (room.bid ? '底分 '+room.bid+' · ' : '') + '×'+room.multiplier;
     $('llHand').style.setProperty('--card-count',room.hand.length);
     const count=room.hand.length;
@@ -397,13 +413,20 @@ import {classify, beats, rankOf} from './landlord-shapes.js';
   function renderResult() {
     const {result, seats, landlord, bid, multiplier, bombs} = room;
     const won = result.landlordWon === (room.me===landlord);
+    $('llResult').classList.toggle('ll-won',won);
+    $('llResult').dataset.gain=(result.scores[room.me]>0?'+':'')+result.scores[room.me]+' 分';
     $('llWin').textContent = (won?'你赢了':'本局失利')+' · '+(result.landlordWon ? '地主胜' : '农民胜');
     $('llScoreInfo').textContent = '底分 '+bid+' × '+multiplier+' 倍 · '+bombs+' 次炸弹或王炸' +
       (result.spring ? result.landlordWon ? ' · 春天' : ' · 反春' : '');
     $('llScores').replaceChildren(...seats.map((player,i) => {
       const delta = result.scores[i];
       const row = node('li');
-      row.append(node('span','',player.name+' · '+(i === landlord ? '地主' : '农民')),
+      row.classList.toggle('ll-me',i===room.me);
+      row.classList.toggle('ll-winner',i===result.seat);
+      const who=node('span','ll-person');
+      who.append(chibiAvatar(player),node('span','',(i===room.me?'你':player.name)+' · '+(i===landlord?'地主':'农民')));
+      if(i===result.seat)who.append(node('b','ll-out','出完'));
+      row.append(who,
         node('b',delta > 0 ? 'is-positive' : '',(delta > 0 ? '+' : '')+delta+' 分'),
         node('small','', '总分 '+player.score));
       if(room.showdown){
@@ -455,6 +478,7 @@ import {classify, beats, rankOf} from './landlord-shapes.js';
     if (!room?.deadline) return;
     const seconds = Math.max(0, Math.ceil((room.deadline - Date.now() + clockOffset)/1000));
     $('llTimer').textContent = String(seconds).padStart(2,'0');
+    $('llTable').style.setProperty('--ll-left-time',Math.min(100,seconds/30*100)+'%');
     $('llTable').classList.toggle('is-urgent',seconds<=8);
     $('llTable').classList.toggle('is-my-turn',room.turn===room.me);
   }

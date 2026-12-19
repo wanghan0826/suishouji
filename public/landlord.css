@@ -200,3 +200,107 @@
  #llResult .ll-home-actions{margin-bottom:0}
  #llNextWait:empty{display:none}
 }
+
+/* Plum night and scarlet felt for the card room */
+body.ll-in-room .ll-shell{
+  --ll-muted:#e0cbda;--ll-gold:#ffe19d;
+  background:repeating-linear-gradient(135deg,#c68a6206 0 1px,transparent 1px 7px),radial-gradient(ellipse at 50% 38%,#833546,#402437 52%,#1e192a 83%,#141425);
+}
+body.ll-in-room .ll-shell::before{background:radial-gradient(ellipse at 50% -20%,#ffc78125,transparent 54%),linear-gradient(#151424aa,transparent 27%,transparent 65%,#100c2299)}
+.ll-in-room .ll-toolbar #llRound{color:#ffeacb}
+.ll-in-room .ll-tools button{background:#25172b94;color:#ffeed6;border-color:#f7dfaa4d;border-radius:14px}
+.ll-table .ll-table-felt{
+ inset:13% 4% -38%;border:6px solid #b17240;
+ background:repeating-linear-gradient(55deg,#ffcc9308 0 1px,transparent 1px 4px),repeating-linear-gradient(-55deg,#510f220c 0 1px,transparent 1px 4px),radial-gradient(ellipse at 50% 32%,#c94147,#9c202e 46%,#6c182a 76%,#500e22);
+ box-shadow:0 0 0 2px #ffda93bb,inset 0 0 0 2px #ffe38bb0,inset 0 4px 13px #39071ab3,0 7px 0 #5a2c26,0 9px 0 #7f4a30,0 13px 0 #301a25,0 22px 24px #16092299;
+}
+.ll-table-felt::before{inset:10px;border:1px solid #f7c07e55;box-shadow:inset 0 0 0 3px #5c112d44}
+.ll-table-felt>span{font-size:0;top:52%}
+.ll-table-felt>span:before{content:'♠  ♥  ♣  ♦';font:700 clamp(19px,4 * var(--game-vw),54px) Georgia,serif;color:#ffdfba29;letter-spacing:.32em;padding-left:.32em}
+.ll-table .ll-opponent{color:#fff4db}
+.ll-table .ll-opponent small{color:#f4deca}
+.ll-table .ll-opponent .ll-chibi-avatar{border:1px solid #ffe7ae95;box-shadow:0 3px 9px #25162799}
+.ll-table .ll-opponent.is-turn .ll-chibi-avatar{border-color:#fff2af;box-shadow:0 0 0 2px #ffc857,0 0 12px #ffbd6377}
+.ll-table .ll-seat-mark{color:#ffeada;background:linear-gradient(#5d4a60,#33253a);border:1px solid #f2cdc57a;font-size:11px;padding:1px 5px}
+.ll-table .is-owner .ll-seat-mark{color:#633110;background:linear-gradient(#fff4bd,#f6ba52);border-color:#ffe398}
+.ll-deck{position:absolute;display:flex;justify-content:center;align-items:center;width:46%;height:36%;top:8%;z-index:-1}
+.ll-opponent[data-side=left] .ll-deck{left:98%}
+.ll-opponent[data-side=right] .ll-deck{right:98%}
+.ll-deck i{width:58%;height:92%;border-radius:4px;border:1px solid #f8d4aa;position:absolute;transform-origin:bottom;box-shadow:0 2px 4px #20132099;background:repeating-linear-gradient(45deg,#e2bb891a 0 2px,transparent 2px 4px),linear-gradient(#592e52,#321931)}
+.ll-deck i:first-child{transform:rotate(-18deg)}
+.ll-deck i:nth-child(2){transform:rotate(-6deg)}
+.ll-deck i:nth-child(3){transform:rotate(6deg)}
+.ll-deck i:nth-child(4){transform:rotate(18deg)}
+.ll-deck i:only-child{transform:none}
+.ll-deck b{position:relative;color:#fff4e1;font-size:clamp(14px,calc(4 * var(--game-vh)),22px);text-shadow:0 2px 2px #120419;background:#311b36bd;padding:1px 4px;border-radius:6px}
+.is-low .ll-deck b{background:#ae2935;color:#fff19c}
+.ll-table .ll-bottom,.ll-table #llLedger{background:#251526cb;border:1px solid #cea3646b}
+.ll-table #llLedger{color:#f6ddd4}
+.ll-table .ll-bottom small{color:#ffe4c5}
+.ll-clock{border:none;position:relative;background:radial-gradient(closest-side,#351931 82%,transparent 87%),conic-gradient(#ffdb85 var(--ll-left-time,100%),#2d1f31 0);box-shadow:0 2px 5px #180821aa}
+.is-urgent .ll-clock{background:radial-gradient(closest-side,#57162b 82%,transparent 87%),conic-gradient(#ff715d var(--ll-left-time,100%),#2d1f31 0)}
+.ll-table .ll-last-title{left:50%;right:auto;transform:translateX(-50%);color:#ffe9c2;border-radius:12px;padding:2px 10px;background:#361727ae;font-size:12px;font-weight:650;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ll-table:is(.is-first,.is-bidding) .ll-last-title{top:57%;font-size:clamp(14px,calc(4.3 * var(--game-vh)),24px);color:#fff2c4;background:linear-gradient(90deg,transparent,#5b0e2570 15% 85%,transparent);padding:3px 22px;text-shadow:0 2px 3px #5f1330}
+.ll-table.is-blast .ll-last-title{background:#ffc654;color:#641e16}
+#llSelf,#llMultiplier{padding:3px 6px;color:#ffedce;background:#241223bf;border-radius:7px}
+.ll-table #llMultiplier{color:#ffe0a1;font-size:13px}
+.ll-table .ll-select-help{color:#fff0dd}
+.ll-table .ll-turn{color:#fff2bd}
+.landlord-page .ll-table .ll-controls button:not(.ll-primary){background:linear-gradient(#fffbef,#dfc3bb);color:#562334;border:1px solid #fff3cc;box-shadow:0 3px 0 #99746c,0 5px 10px #26112259}
+.landlord-page .ll-table .ll-controls button.ll-primary,.landlord-page #llNext{background:linear-gradient(#fff0a7,#ffbd56);border:1px solid #fff2be;color:#663402;box-shadow:0 3px 0 #ac5a28,0 5px 9px #26112266}
+.landlord-page .ll-table .ll-hand .ll-card[aria-pressed=true]{background:linear-gradient(#ffde86,#fff4cb 45%,#ffdf94);box-shadow:0 3px 0 #c9863f,0 5px 8px #35162e99}
+.landlord-page .ll-table .ll-played .ll-card{box-shadow:0 2px 0 #b89878,0 4px 5px #27132399}
+.landlord-page .ll-table .ll-seat-play.is-latest .ll-card{box-shadow:0 0 0 1px #ffda80,0 3px 0 #bb8954,0 5px 5px #40122677}
+.ll-table .ll-seat-play[data-side=left]{--ll-in:-35px}
+.ll-table .ll-seat-play[data-side=right]{--ll-in:35px}
+.ll-table .ll-seat-play[data-side=bottom]{--ll-up:16px}
+.ll-table .ll-pass{color:#ffda85;font-size:20px;font-weight:800;text-shadow:0 2px 3px #23081788;white-space:nowrap}
+.ll-table .ll-seat-play.is-heavy .ll-played{filter:drop-shadow(0 0 8px #ff8d44)}
+@media(prefers-reduced-motion:no-preference){
+ .ll-played>*{animation:ll-place .2s cubic-bezier(.2,.88,.24,1.26) both}
+ .ll-hand .ll-card{transition:transform .105s ease-out}
+ .ll-seat-play.is-heavy .ll-played .ll-card{animation:ll-power .4s ease-out both}
+ #llResult:not([hidden]){animation:ll-place .22s ease-out}
+ @keyframes ll-place{from{opacity:.35;transform:translate(var(--ll-in,0px),var(--ll-up,0px)) scale(.86)}to{opacity:1;transform:none}}
+ @keyframes ll-power{0%{transform:scale(1.45);opacity:.3}65%{transform:scale(.92)}100%{transform:none;opacity:1}}
+}
+#llResult{position:relative}
+#llResult::before{content:attr(data-gain);position:absolute;right:2%;top:4%;font-size:clamp(20px,calc(8 * var(--game-vh)),52px);font-weight:850;line-height:1.2;color:#ffd1cd}
+#llResult.ll-won::before,#llResult.ll-won h1{color:#ffdf86}
+#llResult h1{font-weight:820;color:#f9d9db}
+#llResult li{background:linear-gradient(105deg,#21192ee0,#422536cc);border:1px solid #e6c29440;border-radius:10px}
+#llResult li.ll-me{background:linear-gradient(110deg,#983e38e0,#531f2f);border-color:#ecb36b}
+#llResult .ll-person{display:flex;align-items:center;gap:7px}
+#llResult .ll-person>span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#llResult .ll-out{background:#ffdc93;color:#622a19;font-size:10px;padding:1px 6px;border-radius:4px}
+#llResult .ll-person .ll-chibi-avatar{width:24px;height:24px;flex:none;border-radius:5px}
+#llResult .ll-home-actions{justify-content:center}
+#llResult .ll-home-actions button{min-width:132px}
+#llResultLeave{background:#281a31;border-color:#cea67985}
+#llResult #llScoreInfo{margin:0 0 4px;font-size:13px}
+#llResult #llNextWait:empty{display:none}
+@media(orientation:landscape) and (max-height:470px),(orientation:portrait) and (pointer:coarse) and (max-width:470px){
+  .ll-table .ll-seat-play{top:48%}
+  .ll-table .ll-seat-play[data-side=bottom]{top:auto}
+  .ll-table .ll-deck{height:33%}
+  #llResult .ll-person .ll-chibi-avatar{width:17px;height:17px}
+  #llResult::before{top:3%}
+  .ll-table .ll-opponent.is-turn::after{display:none}
+}
+@media(orientation:landscape) and (max-height:360px),(orientation:portrait) and (pointer:coarse) and (max-width:360px){
+  #llResult::before{top:0;font-size:17px}
+  #llResult #llScoreInfo{font-size:11px;margin-right:60px}
+  #llResult .ll-person .ll-chibi-avatar{width:14px;height:14px}
+  .ll-table .ll-seat-play{top:44%}
+  .ll-table .ll-last-title{padding:1px 6px}
+  .ll-table:is(.is-first,.is-bidding) .ll-last-title{top:52%;font-size:13px}
+  .ll-table #llMultiplier{font-size:11px}
+}
+
+
+#llTable #llReset{background:#432539;color:#ffefd8;border:1px solid #edc8a17d;box-shadow:0 2px 0 #241627}
+#llTable #llSelf{white-space:nowrap}
+#llResult .ll-home-actions{padding-bottom:4px}
+#llResult .ll-person>span:nth-child(2){min-width:0}
+#llResult .ll-out{flex:none}
+
