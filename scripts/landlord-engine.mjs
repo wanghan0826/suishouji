@@ -29,7 +29,7 @@ export function deal(room, now, {redeal = false, start = randomInt(3)} = {}) {
     hands:room.seats.map((_, i) => sorted(deck.slice(i*17, i*17+17))),
     bottom:sorted(deck.slice(51)), bids:[null,null,null], bid:0, bidder:null,
     landlord:null, tablePlay:null, actions:[null,null,null], passes:0, plays:[0,0,0],
-    bombs:0, multiplier:1, result:null
+    bombs:0, multiplier:1, result:null, playedRanks:Array(15).fill(0)
   });
   clockTurn(room,start,now);
 }
@@ -104,6 +104,8 @@ export function act(room, seat, action, input, now) {
   room.hands[seat] = room.hands[seat].filter(card => !cards.includes(card));
   room.tablePlay = {seat, cards:sorted([...cards]), shape};
   room.actions[seat] = room.tablePlay;
+  // Only confirmed public plays enter the ledger. Old games resume without a partial counter.
+  if(room.playedRanks) for(const card of cards) room.playedRanks[rankOf(card)]++;
   room.passes = 0;
   room.plays[seat]++;
   if (shape.kind === 'bomb' || shape.kind === 'rocket') {
@@ -161,6 +163,8 @@ export function viewRoom(room, id, token, now) {
     actions:room.actions || [], tablePlay:room.tablePlay, bombs:room.bombs || 0, multiplier:room.multiplier || 1,
     canPass:playing && myTurn && !!room.tablePlay,
     suggestions:playing && myTurn ? legalMoves(hand,room.tablePlay?.shape).slice(0,18).map(move => move.cards) : [],
+    ...(playing && room.playedRanks ? {playedRanks:[...room.playedRanks]} : {}),
+    ...(room.phase==="result" ? {showdown:room.hands.map(cards=>[...cards])} : {}),
     result:room.result
   }};
 }

@@ -34,6 +34,7 @@ export function createDrawingGame({db,users,clock=Date.now,usage}){
   if(!columns.includes('mode'))db.exec("ALTER TABLE draw_rooms ADD COLUMN mode TEXT NOT NULL DEFAULT 'party'");
   if(!columns.includes('canvas_height'))db.exec('ALTER TABLE draw_rooms ADD COLUMN canvas_height INTEGER NOT NULL DEFAULT 640');
   if(!columns.includes('last_activity'))db.exec('ALTER TABLE draw_rooms ADD COLUMN last_activity INTEGER NOT NULL DEFAULT 0');
+  if(!columns.includes('rematch_token'))db.exec("ALTER TABLE draw_rooms ADD COLUMN rematch_token TEXT NOT NULL DEFAULT ''");
   const roundColumns=db.prepare('PRAGMA table_info(draw_rounds)').all().map(c=>c.name);
   if(!roundColumns.includes('choices'))db.exec("ALTER TABLE draw_rounds ADD COLUMN choices TEXT NOT NULL DEFAULT '[]'");
   if(!roundColumns.includes('choose_deadline'))db.exec('ALTER TABLE draw_rounds ADD COLUMN choose_deadline INTEGER NOT NULL DEFAULT 0');
@@ -74,12 +75,32 @@ export function createDrawingGame({db,users,clock=Date.now,usage}){
   function choose(r,index){const t=turn(r),word=JSON.parse(t.choices)[index];if(!word)throw fail(400,'请选择给出的三个词之一');db.prepare('UPDATE draw_rounds SET answer=?,category=?,difficulty=?,selected_choice=?,choose_deadline=0,deadline=? WHERE room_token=? AND round=?').run(word.text,word.category,word.difficulty,index,clock()+TURN,r.token,r.round);db.prepare("UPDATE draw_rooms SET phase='playing',version=version+1 WHERE token=?").run(r.token);}
   function advance(token){const r=room(token);if(r.mode==='studio'&&['choosing','playing','between'].includes(r.phase)&&clock()-r.last_activity>=600000){transaction(()=>{if(['choosing','playing'].includes(r.phase))settle(r,'skip');db.prepare("UPDATE draw_rooms SET phase='closed',version=version+1 WHERE token=?").run(token);});return true;}if(r.phase==='choosing'&&turn(r).choose_deadline<=clock()){transaction(()=>choose(r,crypto.randomInt(3)));return true;}if(r.phase==='playing'&&turn(r).deadline<=clock()){transaction(()=>settle(r));return true;}if(r.phase==='between'&&r.next_at<=clock()){transaction(()=>next(r));return true;}return false;}
   function board(r){return db.prepare('SELECT seq,op_id opId,stroke_id strokeId,color,size,points FROM draw_strokes WHERE room_token=? AND round=? ORDER BY seq').all(r.token,r.round).map(s=>({...s,points:JSON.parse(s.points)}));}
+  // Only replay settled rounds observed by this member. Never expose the unselected choices.
+  const artQuery=`FROM draw_rounds r JOIN site_users u ON u.id=r.drawer_id
+    JOIN draw_members m ON m.room_token=r.room_token AND m.user_id=r.drawer_id
+    WHERE r.room_token=? AND u.disabled=0 AND r.settled_at IS NOT NULL AND r.answer<>'' AND r.point_count>0
+    AND (r.drawer_id=? OR EXISTS (SELECT 1 FROM json_each(r.eligible) WHERE value=?))`;
+  function recap(token,id,index){
+    const r=room(token);
+    if(!members(token).some(m=>m.user_id===id))throw fail(403,'只有本局成员可以查看画作');
+    if(!['finished','closed'].includes(r.phase))throw fail(409,'本局结束后才能回看');
+    const works=db.prepare(`SELECT r.round,r.answer,r.reason,COALESCE(NULLIF(m.nickname,''),u.username) name,m.seat `+artQuery+' ORDER BY r.round DESC').all(token,id,id);
+    if(!works.length)return {count:0};
+    if(!Number.isInteger(index)||index<0||index>=works.length)throw fail(400,'这幅画不存在');
+    const w=works[index],ref={token,round:w.round};
+    return {count:works.length,index,round:w.round,artist:{name:w.name,seat:w.seat},answer:w.answer,
+      guessed:correct(ref).length,cancelled:['left','skip'].includes(w.reason),height:r.canvas_height,board:board(ref)};
+  }
   function state(token,id,includeBoard=false){
     const r=room(token),list=members(token),mine=list.find(m=>m.user_id===id);
     if(!mine){const host=list.find(m=>m.user_id===r.host_id);return {preview:{host:host?.nickname||host?.username||'朋友',count:list.length,phase:r.phase,canJoin:(r.phase==='lobby'||r.mode==='studio'&&['choosing','playing','between'].includes(r.phase))&&list.length<10}};}
     const t=turn(r),guessed=correct(r),eligible=t?JSON.parse(t.eligible):[],done=t?.settled_at!==null,rank=guessed.find(v=>v.user_id===id)?.rank||0;
     const scores=t&&done&&!['left','skip'].includes(t.reason)?score(r,eligible,guessed.map(v=>v.user_id),t.drawer_id):[];
     const result={room:{token,mode:r.mode,canvasHeight:r.canvas_height,phase:r.phase,round:r.round,totalRounds:JSON.parse(r.roster).length,version:r.version,hostId:r.host_id,me:id,serverNow:clock(),nextAt:r.next_at,members:list.map(m=>({id:m.user_id,name:m.nickname||m.username,score:m.score,seat:m.seat,guessed:guessed.some(g=>g.user_id===m.user_id),rank:guessed.find(g=>g.user_id===m.user_id)?.rank||0})),turn:t?{drawerId:t.drawer_id,answer:t.answer&&(t.drawer_id===id||done)?t.answer:null,category:t.answer?t.category:'选题中',length:t.answer?Array.from(t.answer).length:0,difficulty:t.answer?t.difficulty:null,choices:r.phase==='choosing'&&t.drawer_id===id?JSON.parse(t.choices).map((w,index)=>({...w,index})):undefined,chooseDeadline:t.choose_deadline,deadline:t.deadline,epoch:t.canvas_epoch,correctCount:guessed.length,eligibleCount:eligible.length,myRank:rank,provisional:rank?(r.mode==='studio'?Math.max(20,100-(rank-1)*20):eligible.length-rank+1):0,reason:t.reason,scores}:null,messages:t?db.prepare("SELECT m.id,m.user_id userId,COALESCE(NULLIF(d.nickname,''),u.username) name,d.seat,m.text FROM draw_messages m JOIN site_users u ON u.id=m.user_id JOIN draw_members d ON d.room_token=m.room_token AND d.user_id=m.user_id WHERE m.room_token=? AND m.round=? AND u.disabled=0 ORDER BY m.id DESC LIMIT 30").all(token,r.round).reverse():[]}};
+    if(['closed','finished'].includes(r.phase)){
+      result.room.rematch=r.rematch_token||null;
+      result.room.hasArt=!!db.prepare('SELECT 1 '+artQuery+' LIMIT 1').get(token,id,id);
+    }
     if(includeBoard)result.room.board=t?board(r):[];return result;
   }
   function write(stream,event,data){if(stream.res.destroyed)return;if(stream.res.writableLength>512*1024){stream.res.end();return;}stream.res.write('event: '+event+'\ndata: '+JSON.stringify(data)+'\n\n');}
@@ -94,11 +115,15 @@ export function createDrawingGame({db,users,clock=Date.now,usage}){
     const url=new URL(req.url,'http://local');if(!url.pathname.startsWith('/api/draw-game'))return false;
     const send=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));return true;};
     try{
-      const root=url.pathname==='/api/draw-game',match=/^\/api\/draw-game\/([a-f0-9]{32})(?:\/(join|start|choose|guess|stroke|clear|undo|leave|skip|next|close|nickname|events))?$/.exec(url.pathname);if(!root&&!match)throw fail(404,'画室地址无效');
+      const root=url.pathname==='/api/draw-game',match=/^\/api\/draw-game\/([a-f0-9]{32})(?:\/(join|rematch|recap|start|choose|guess|stroke|clear|undo|leave|skip|next|close|nickname|events))?$/.exec(url.pathname);if(!root&&!match)throw fail(404,'画室地址无效');
       const user=req.method==='GET'?users.currentUser(req):users.requireUser(req);if(!user)throw fail(401,'登录后加入你画我猜');
       if(req.method==='GET'){
         if(root){const items=db.prepare('SELECT r.token,r.phase,r.round,r.created_at FROM draw_rooms r JOIN draw_members m ON m.room_token=r.token WHERE m.user_id=? AND m.active=1 AND r.expires_at>? ORDER BY r.created_at DESC LIMIT 10').all(user.id,clock());return send(200,{items,wordCount:DRAW_WORD_STATS.total});}
         const token=match[1];if(advance(token))broadcast(token,'snapshot');
+        if(match[2]==='recap'){
+          limit(user.id,'recap');
+          return send(200,recap(token,user.id,Number(url.searchParams.get('index')||0)));
+        }
         if(match[2]==='events'){
           const data=state(token,user.id,true);if(!data.room)throw fail(403,'加入画室后才能实时查看');
           const list=streams.get(token)||new Set();if([...list].filter(s=>s.userId===user.id).length>=3)throw fail(429,'画室打开的页面太多，请关闭其他页面');
@@ -117,10 +142,34 @@ export function createDrawingGame({db,users,clock=Date.now,usage}){
           db.prepare('INSERT INTO draw_members(room_token,user_id,seat) VALUES(?,?,?) ON CONFLICT(room_token,user_id) DO UPDATE SET active=1').run(token,user.id,seat);if(r.mode==='studio'&&['choosing','playing'].includes(r.phase)){const eligible=JSON.parse(t.eligible);if(!eligible.includes(user.id)){eligible.push(user.id);db.prepare('UPDATE draw_rounds SET eligible=? WHERE room_token=? AND round=?').run(JSON.stringify(eligible),token,r.round);}}changed=true;return;
         }
         if(!mine)throw fail(403,'只有画室内的玩家可以操作');
+        if(action==='rematch'){
+          if(!['finished','closed'].includes(r.phase))throw fail(409,'请先结束本局');
+          if(r.rematch_token)return;
+          if(!host)throw fail(403,'请等房主发起下一局');
+          // Preserve the old room, keep stale strokes isolated and let the other players opt in.
+          limit(user.id,'create');
+          const newToken=crypto.randomBytes(16).toString('hex'),now=clock();
+          clean();
+          db.prepare('INSERT INTO draw_rooms(token,host_id,created_at,expires_at,mode,canvas_height) VALUES(?,?,?,?,?,?)')
+            .run(newToken,user.id,now,now+7*DAY,r.mode,r.canvas_height);
+          const insert=db.prepare('INSERT INTO draw_members(room_token,user_id,seat,nickname,active) VALUES(?,?,?,?,?)');
+          for(const m of list)insert.run(newToken,m.user_id,m.seat,m.nickname,Number(m.user_id===user.id));
+          db.prepare('UPDATE draw_rooms SET rematch_token=? WHERE token=?').run(newToken,token);
+          changed=true;return;
+        }
         if(action==='nickname'){if(['closed','finished'].includes(r.phase))throw fail(409,'这局已结束，请在新的画室设置昵称');const name=roomNickname(input.nickname);if(name===mine.nickname)return;db.prepare('UPDATE draw_members SET nickname=? WHERE room_token=? AND user_id=?').run(name,token,user.id);changed=true;return;}
         if(action==='start'){if(!host)throw fail(403,'请等房主开始');if(r.phase!=='lobby')throw fail(409,'本局已经开始');if(r.mode==='party'&&list.length<3)throw fail(409,'轮流挑战至少3人，自由画室1人可开');db.prepare('UPDATE draw_rooms SET roster=? WHERE token=?').run(JSON.stringify(list.map(m=>m.user_id)),token);next(room(token));changed=true;reset=true;return;}
-        if(action==='close'){if(!host)throw fail(403,'只有房主可以结束整局');if(['choosing','playing'].includes(r.phase))settle(r,'skip');db.prepare("UPDATE draw_rooms SET phase='closed',version=version+1 WHERE token=?").run(token);changed=true;return;}
+        if(action==='close'){if(!host)throw fail(403,'只有房主可以结束整局');if(['choosing','playing'].includes(r.phase))settle(r,'skip');db.prepare("UPDATE draw_rooms SET phase='closed',version=version+1 WHERE token=?").run(token);changed=true;reset=true;return;}
         if(action==='leave'){
+          // A studio leaver who has not answered should not hold back the remaining guessers.
+          if(r.mode==='studio'&&!host&&['choosing','playing'].includes(r.phase)){
+            const guesses=correct(r);
+            if(!guesses.some(g=>g.user_id===user.id)){
+              const remaining=JSON.parse(t.eligible).filter(id=>id!==user.id);
+              db.prepare('UPDATE draw_rounds SET eligible=? WHERE room_token=? AND round=?').run(JSON.stringify(remaining),token,r.round);
+              if(remaining.length&&guesses.length===remaining.length)settle(r,'all');
+            }
+          }
           if(['choosing','playing'].includes(r.phase)&&(r.mode!=='studio'||host))settle(r,'left');db.prepare('UPDATE draw_members SET active=0 WHERE room_token=? AND user_id=?').run(token,user.id);
           const remaining=members(token);if(host&&remaining.length)db.prepare('UPDATE draw_rooms SET host_id=? WHERE token=?').run(remaining[0].user_id,token);
           if(r.mode==='studio'&&host)db.prepare("UPDATE draw_rooms SET phase='closed',version=version+1 WHERE token=?").run(token);else if(!remaining.length)db.prepare("UPDATE draw_rooms SET phase='closed' WHERE token=?").run(token);else if(r.mode!=='studio'&&r.phase!=='lobby'&&remaining.length<3)db.prepare("UPDATE draw_rooms SET phase='finished' WHERE token=?").run(token);changed=true;reset=true;return;
@@ -162,7 +211,7 @@ export function createDrawingGame({db,users,clock=Date.now,usage}){
       if(stroke)broadcast(token,'stroke',stroke);
       if(action==='stroke')return send(200,{ok:true});
       if(action==='leave')return send(200,{ok:true,left:true});
-      return send(200,{...state(token,user.id,reset),...(guessResult?{guess:guessResult}:{})});
+      return send(200,{...state(token,user.id,reset||action==='join'),...(guessResult?{guess:guessResult}:{})});
     }catch(e){return send(e.status||500,{error:e.status?e.message:'画室暂时无法完成操作，请稍后再试'});}
   }};
 }

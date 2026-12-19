@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 
 const day = 86400000;
-export const gameNames = {word:'同频猜词', draw:'你画我猜', mahjong:'激战麻将', landlord:'斗地主'};
+export const gameNames = {word:'同频猜词', draw:'你画我猜', mahjong:'激战麻将', landlord:'斗地主', wolf:'狼人杀', spy:'谁是卧底', bomb:'数字炸弹', vote:'谁最可能'};
 const dateOf = time => new Date(time + 8 * 3600000).toISOString().slice(0, 10);
 
 export function createGameUsage(db, now = Date.now()) {

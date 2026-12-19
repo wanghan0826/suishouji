@@ -137,6 +137,7 @@ test('rooms enforce identity, private cards, one-time actions and reconnect',asy
   assert.equal(view.hand.length,17);
   assert.deepEqual(view.bottom,[]);
   assert.equal((await call(path,4)).room,undefined);
+  assert.equal(db.prepare('SELECT COUNT(*) total FROM growth_game_daily').get().total,0);
   const caller=view.turn+1;
   const input={opId:opId(),version:view.version,score:3};
   view=(await call(path+'/bid',caller,input)).room;
@@ -147,6 +148,9 @@ test('rooms enforce identity, private cards, one-time actions and reconnect',asy
   assert.equal((await call(path+'/play',caller,{opId:opId(),version:view.version,cards:[view.hand[0],view.hand[0]]})).status,400);
   assert.equal((await call(path+'/play',caller,{opId:opId(),version:view.version-1,cards:[view.hand[0]]})).status,409);
   const played=(await call(path+'/play',caller,{opId:opId(),version:view.version,cards:[view.hand[0]]})).room;
+  assert.equal(db.prepare('SELECT guesses FROM growth_game_daily WHERE user_id=?').get(caller).guesses,1);
+  assert.equal(played.playedRanks.reduce((a,b)=>a+b),1);
+  assert.equal(played.showdown,undefined);
   game.close();
   game=createLandlordGame({db,users,clock:()=>now});
   assert.deepEqual((await call(path,caller)).room.hand,played.hand);

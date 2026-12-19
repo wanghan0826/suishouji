@@ -1,3 +1,5 @@
+import {classify, beats, rankOf} from './landlord-shapes.js';
+
 (() => {
   const $ = id => document.getElementById(id);
   const route = /^\/landlord\/([a-f0-9]{32})\/?$/;
@@ -26,6 +28,7 @@
   let hint = 0;
   const selected = new Set();
   let drag = null;
+  let ledgerVisible = false;
   let suppressHandClick = false;
 
   function node(tag, className, text) {
@@ -82,6 +85,7 @@
     pendingCreate = null;
     disconnected = false;
     $('llShareDialog').close();
+    $('llRankCounts').replaceChildren();
     $('llShareLink').value = '';
     for (const id of ['llHand','llLeft','llRight','llLast','llBottom','llSeats','llScores','llControls']) $(id).replaceChildren();
     message();
@@ -102,6 +106,8 @@
       clockOffset = Date.now()-value.room.now;
       return;
     }
+    const sameHand = room?.phase === 'playing' && value.room?.phase === 'playing' &&
+      room.round === value.room.round && room.me === value.room.me && room.hand.join(',') === value.room.hand.join(',');
     room = value.room || null;
     drag = null;
     preview = value.preview || null;
@@ -110,7 +116,7 @@
       if (room.phase === 'closed') storedRoom('');
       else storedRoom(token);
     }
-    selected.clear();
+    if (!sameHand) selected.clear();
     hint = 0;
     render();
   }
@@ -252,15 +258,31 @@
   function setControls() {
     for (const id of ['llCreate','llSolo','llStart','llNext','llLeave','llResultLeave']) $(id).disabled = busy;
     $('llJoin').disabled = busy || (account && !preview?.canJoin);
-    const playing = room?.phase === 'playing' && room.turn === room.me;
+    const inPlay = room?.phase === 'playing';
+    const playing = inPlay && room.turn === room.me;
+    const shapesFound = selected.size ? classify([...selected]) : [];
+    const playable = playing && shapesFound.find(shape => beats(shape, room.tablePlay?.shape));
     for (const button of $('llHand').children) {
-      button.disabled = busy || !playing;
+      button.disabled = busy || !inPlay;
       button.setAttribute('aria-pressed',String(selected.has(Number(button.dataset.card))));
     }
     for (const button of $('llControls').children) {
-      button.disabled = busy || (['llPlay','llReset'].includes(button.id) && !selected.size);
+      if(button.id==='llReset' && !playing) button.hidden=!selected.size;
+      button.disabled = busy || (button.id === 'llPlay' && !playable) ||
+        (button.id === 'llReset' && !selected.size) || (button.id === 'llHint' && !room.suggestions.length);
+      if(button.id === 'llPlay') button.textContent = playable && selected.size === room.hand.length ? '出完' : '出牌';
     }
-    $('llSelectHelp').textContent = selected.size ? '已选 '+selected.size+' 张 · 重选可全部取消' : room?.phase==='bidding' ? '叫到 3 分即成为地主' : playing ? '点选或划过手牌，再点出牌' : '等待其他牌友出牌';
+    const help=$('llSelectHelp');
+    help.classList.toggle('is-invalid',!!(selected.size && playing && !playable));
+    if(selected.size){
+      const kind=playable || shapesFound[0];
+      const label=kind ? shapes[kind.kind] : '牌型未成';
+      help.textContent=(playing ? '已选 ' : '预选 ')+selected.size+' 张 · '+label+
+        (!playing ? ' · 轮到你再确认' : playable ? ' · 可以出牌' : kind ? ' · 压不过上一手' : ' · 继续选牌或重选');
+    } else help.textContent=room?.phase==='bidding' ? '叫到 3 分即成为地主' :
+      !playing ? '等其他人出牌时，可以先选好手牌' :
+      !room.suggestions.length ? '没有能压过的牌，点「不出」跳过' :
+      room.canPass ? '可压过上一手 · 点提示切换出法' : '你先出牌 · 点选或划过手牌';
   }
 
   // Hit testing uses screen coordinates, so swiping also works in the CSS-rotated view.
@@ -308,6 +330,23 @@
     root.parentElement.setAttribute('aria-label',room.seats[index].name+'出的'+shapes[move.shape.kind]);
   }
 
+  function ledger() {
+    const available = room?.phase === 'playing' && !!room.playedRanks;
+    $('llLedgerToggle').hidden=!available;
+    $('llLedgerToggle').setAttribute('aria-expanded',String(available && ledgerVisible));
+    $('llLedger').hidden=!available || !ledgerVisible;
+    $('llTable').classList.toggle('has-ledger',!$('llLedger').hidden);
+    if($('llLedger').hidden) return;
+    const counts=room.playedRanks.map((used,i)=>(i<13 ? 4 : 1)-used);
+    for(const card of room.hand)counts[rankOf(card)]--;
+    $('llRankCounts').replaceChildren(...[...ranks,'小王','大王'].map((rank,i)=>{
+      const entry=node('span',counts[i] ? '' : 'empty');
+      entry.append(node('b','',rank),node('strong','',String(counts[i])));
+      return entry;
+    }).reverse());
+  }
+  $('llLedgerToggle').onclick=()=>{ledgerVisible=!ledgerVisible;ledger();};
+
   function renderTable() {
     const {me,turn,phase,tablePlay} = room;
     const bidding = phase === 'bidding';
@@ -338,11 +377,18 @@
     } else if (myTurn) {
       const reset=action('重选',()=>{ selected.clear(); setControls(); });
       reset.id='llReset';
-      buttons.push(reset,action('提示',showHint));
-      if (room.canPass) buttons.push(action('不出',() => operate('pass')));
+      const hintButton=action('提示',showHint);
+      hintButton.id='llHint';
+      buttons.push(reset,hintButton);
+      if (room.canPass) buttons.push(action('不出',() => operate('pass'),room.suggestions.length ? '' : 'll-primary'));
       const play = action('出牌',() => operate('play',{cards:[...selected]}),'ll-primary');
       play.id = 'llPlay';
       buttons.push(play);
+    }
+    if(!myTurn && !bidding){
+      const reset=action('取消预选',()=>{selected.clear();setControls()});
+      reset.id='llReset';
+      buttons.push(reset);
     }
     $('llControls').replaceChildren(...buttons);
     tick();
@@ -350,7 +396,8 @@
 
   function renderResult() {
     const {result, seats, landlord, bid, multiplier, bombs} = room;
-    $('llWin').textContent = result.landlordWon ? '地主赢了' : '农民赢了';
+    const won = result.landlordWon === (room.me===landlord);
+    $('llWin').textContent = (won?'你赢了':'本局失利')+' · '+(result.landlordWon ? '地主胜' : '农民胜');
     $('llScoreInfo').textContent = '底分 '+bid+' × '+multiplier+' 倍 · '+bombs+' 次炸弹或王炸' +
       (result.spring ? result.landlordWon ? ' · 春天' : ' · 反春' : '');
     $('llScores').replaceChildren(...seats.map((player,i) => {
@@ -359,6 +406,12 @@
       row.append(node('span','',player.name+' · '+(i === landlord ? '地主' : '农民')),
         node('b',delta > 0 ? 'is-positive' : '',(delta > 0 ? '+' : '')+delta+' 分'),
         node('small','', '总分 '+player.score));
+      if(room.showdown){
+        const cards=i===result.seat ? room.tablePlay.cards : room.showdown[i];
+        const strip=node('div','ll-reveal');
+        strip.append(node('small','',i===result.seat ? '最后一手' : '剩 '+cards.length+' 张'), ...cards.map(value=>card(value)));
+        row.append(strip);
+      }
       return row;
     }));
     $('llNext').hidden = !room.isHost;
@@ -366,6 +419,7 @@
   }
 
   function render() {
+    ledger();
     const phase = room?.phase;
     const panel = phase === 'lobby' ? 'llLobby' : phase === 'result' ? 'llResult' : phase === 'closed' ? 'llClosed'
       : phase ? 'llTable' : token ? 'llPreview' : 'llHome';

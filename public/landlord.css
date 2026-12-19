@@ -123,3 +123,80 @@
 .ll-self-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ll-hand-label #llMultiplier{align-self:center}
 @media(orientation:landscape) and (max-height:360px),(orientation:portrait) and (pointer:coarse) and (max-width:360px){.ll-hand-label #llSelf .ll-chibi-avatar{width:22px}}
+
+/* A compact, optional public count above the felt. Keep the play row clear of raised cards. */
+#llLedgerToggle[aria-expanded=true]{color:#242b27;background:#ffe2a0}
+#llLedger{position:absolute;top:0;left:9%;width:82%;display:flex;align-items:center;gap:9px;color:#d8f2ef;padding:4px 9px;background:#102838bd;border-radius:9px;line-height:1.12;font-size:11px}
+#llRankCounts{display:grid;flex:1;grid-template-columns:repeat(15,minmax(0,1fr));text-align:center;font-variant-numeric:tabular-nums}
+#llRankCounts>span{display:grid;gap:1px;border-left:1px solid #a4b9ba35}
+#llRankCounts strong{font-size:15px;color:#ffe191}
+#llRankCounts .empty{opacity:.48}
+.ll-table.has-ledger .ll-stage{top:42px}
+.ll-table .ll-stage{bottom:calc(var(--ll-card-height) + 87px)}
+.ll-table .ll-controls{bottom:calc(var(--ll-card-height) + 36px);gap:8px}
+.landlord-page .ll-shell .ll-controls button{min-width:clamp(62px,10 * var(--game-vw),105px);min-height:42px;padding:4px 10px}
+.ll-table .ll-hand{bottom:20px}
+.ll-table .ll-select-help{color:#d2e6e9;bottom:0;font-size:12px;line-height:15px}
+.ll-table .ll-select-help.is-invalid{color:#ffbb9a}
+.ll-table .ll-turn{bottom:-2px;pointer-events:none}
+.ll-table .ll-seat-play[data-side=bottom]{bottom:18px}
+.ll-table .ll-opponent{top:2%}
+.ll-table .ll-hand-label{bottom:calc(var(--ll-card-height) + 45px)}
+.ll-hand-label #llSelf{max-width:20%}
+.ll-result{width:min(800px,100%);max-height:100%;overscroll-behavior:contain}
+.ll-result h1{font-size:24px;margin:2px 0 5px}
+.ll-result p{margin:4px 0}
+.ll-result .ll-reveal{grid-column:1/-1;display:flex;gap:2px;align-items:center}
+.ll-result .ll-reveal small{min-width:56px}
+.landlord-page .ll-shell .ll-reveal .ll-card{width:29px;height:38px;padding:3px 0 0 3px;border-radius:4px;box-shadow:0 2px 0 #93a29d}
+.ll-reveal .ll-card .ll-rank{font-size:15px}
+.ll-reveal .ll-card .ll-suit{font-size:12px}
+.ll-reveal .ll-card.is-joker .ll-rank{font-size:11px}
+.ll-reveal .ll-pip{display:none}
+@media(orientation:landscape) and (max-height:470px),(orientation:portrait) and (pointer:coarse) and (max-width:470px){
+ .ll-table{--ll-card-height:clamp(64px,calc(23 * var(--game-vh)),108px)}
+ .ll-table.has-ledger .ll-stage{top:34px}
+ #llLedger{padding:3px 5px;gap:3px;left:5%;width:90%;font-size:10px}
+ #llRankCounts strong{font-size:12px}
+ .ll-table .ll-seat-play[data-side=bottom]{bottom:0}
+ .ll-table .ll-turn{display:none}
+ .ll-table .ll-center-head{top:0}
+ .ll-table .ll-last-title{top:45px;font-size:11px}
+ .ll-table .ll-seat-play{width:24%;top:39%}
+ .ll-table .ll-seat-play[data-side=bottom]{top:auto;left:32%;width:36%}
+ .ll-table .ll-stage{bottom:calc(var(--ll-card-height) + 84px)}
+ .ll-table .ll-hand-label{bottom:calc(var(--ll-card-height) + 44px)}
+ .ll-table .ll-opponent .table-avatar{width:clamp(39px,13 * var(--game-vh),65px)}
+ .ll-table .ll-opponent{gap:0}
+ .ll-table .ll-opponent strong,.ll-table .ll-opponent small,.ll-table .ll-seat-action{font-size:10px;line-height:14px}
+ .landlord-page .ll-shell .ll-controls button{min-height:39px;font-size:15px}
+ .ll-table .ll-select-help{font-size:11px}
+ .ll-result .ll-kicker{display:none}
+ .ll-result{padding:3px 8px}
+ .ll-result h1{font-size:19px}
+ .ll-result ol{margin:4px 0;gap:3px}
+ .ll-result li{padding:4px 7px;gap:4px;font-size:12px}
+ .landlord-page .ll-shell .ll-reveal .ll-card{height:31px;padding:1px 0 0 2px}
+ .ll-reveal .ll-card.is-joker .ll-rank{font-size:10px}
+ .ll-result .ll-home-actions{margin:3px 0}
+}
+@media(orientation:landscape) and (max-height:360px),(orientation:portrait) and (pointer:coarse) and (max-width:360px){
+ #llLedger>span{display:none}
+ .ll-table.has-ledger .ll-center-head{top:-1px;transform:translateX(-50%) scale(.78);transform-origin:top}
+ .ll-table.has-ledger .ll-last-title{top:32px;font-size:10px}
+ .ll-table.has-ledger .ll-seat-mark{position:absolute;top:-8px;left:0}
+ .ll-table .ll-seat-play[data-side=bottom]{bottom:-1px}
+ .ll-table .ll-bottom{padding:2px 5px}
+}
+
+@media(orientation:landscape) and (max-height:360px),(orientation:portrait) and (pointer:coarse) and (max-width:360px){
+ #llResult{padding:0 6px}
+ #llResult h1,#llResult #llScoreInfo{display:inline-block;vertical-align:middle;margin:0 9px 0 0;line-height:24px}
+ #llResult h1{font-size:16px}
+ #llResult #llScoreInfo{font-size:11px}
+ #llResult li{padding:2px 5px;gap:2px;line-height:13px}
+ #llResult li>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #llResult .ll-home-actions button{min-height:36px}
+ #llResult .ll-home-actions{margin-bottom:0}
+ #llNextWait:empty{display:none}
+}

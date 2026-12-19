@@ -1,3 +1,4 @@
+import {ensureGrowthMetrics,recordGrowthGuess} from './growth-metrics.mjs';
 import {createHash, randomBytes} from 'node:crypto';
 import {act, advanceTurn, deal, dueAt, gameError, humanSeat, newRoom, seatOf, viewRoom} from './landlord-engine.mjs';
 
@@ -29,6 +30,7 @@ async function readInput(req) {
 }
 
 export function createLandlordGame({db, users, clock = Date.now, usage}) {
+  ensureGrowthMetrics(db);
   db.exec(`
     CREATE TABLE IF NOT EXISTS landlord_rooms(
       token TEXT PRIMARY KEY, state TEXT NOT NULL, expires INTEGER NOT NULL,
@@ -203,6 +205,12 @@ export function createLandlordGame({db, users, clock = Date.now, usage}) {
           updateHost(room);
         } else {
           act(room,seat,action,input,now);
+          // One valid human action per player per round contributes to retention.
+          if(room.activityRound!==room.round){ room.activityRound=room.round; room.activeUsers=[]; }
+          if(!room.activeUsers.includes(user.id)){
+            room.activeUsers.push(user.id);
+            recordGrowthGuess(db,user.id,now);
+          }
           usage?.play('landlord',token,room.round,user.id,now);
         }
       }

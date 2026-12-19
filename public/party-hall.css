@@ -1,0 +1,11 @@
+
+.editorial-games .game-jumps{display:none}
+#detectiveGames:before{background:#f78b20}
+#partyGames:before{background:#e45290}
+.editorial-games-group>h2{scroll-margin-top:92px}
+@media(max-width:760px){
+ .editorial-games .game-jumps{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:2px 0 12px}
+ .editorial-games .game-jumps a{display:grid;place-items:center;min-height:36px;color:var(--pr-accent);background:var(--pr-soft);border-radius:10px;text-decoration:none;font-size:13px;font-weight:650}
+ body.editorial-games .editorial-games-groups{grid-template-columns:1fr}
+}
+

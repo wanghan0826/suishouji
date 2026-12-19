@@ -5,6 +5,7 @@ import {ensurePostRequests,postRequestKey,postFingerprint,findPostRequest,commit
 /* 随手记 · 弹幕分享站：零依赖 Node 后端（SQLite + 媒体上传 + 评论 + 签到 + 话题 + 静态托管） */
 import http from 'node:http';
 import {ensureCommunity,channelInput,readCommunity} from './scripts/community.mjs';
+import {createPartyRooms} from './scripts/party-rooms.mjs';
 import {createWordGame} from './scripts/word-game.mjs';
 import {createDrawingGame} from './scripts/draw-game.mjs';
 import {createMahjongGame} from './scripts/mahjong-game.mjs';
@@ -377,6 +378,7 @@ const spaces=createSpaces({db,users});
 const invitations=createInvitationTracking({db,users,origin:SITE_ORIGIN,localHttp});
 const friends=createFriendFeed({db,users});
 const usage=createGameUsage(db);
+const partyRooms=createPartyRooms({db,users,usage});
 const wordGame=createWordGame({db,users,usage});
 const drawGame=createDrawingGame({db,users,usage});
 const mahjongGame=createMahjongGame({db,users,usage});
@@ -399,6 +401,7 @@ async function handler(req, res) {
   if (await spaces.handle(req,res)) return;
   if (await socialInbox.handle(req,res)) return;
   if(friends.handle(req,res))return;
+  if(await partyRooms.handle(req,res))return;
   if(await wordGame.handle(req,res))return;
   if(await drawGame.handle(req,res))return;
   if(await mahjongGame.handle(req,res))return;
@@ -412,6 +415,7 @@ async function handler(req, res) {
   if(!/^\/post\//.test(url.pathname)||db.prepare("SELECT 1 FROM posts p WHERE p.id=? AND NOT EXISTS(SELECT 1 FROM admin_archive a WHERE a.kind='post' AND a.item_id=p.id)").get(Number(url.pathname.split('/')[2])||0))growth.capture(req,res,url);
   if(['/mobile-lab','/mobile-lab/'].includes(url.pathname)&&['GET','HEAD'].includes(req.method))return serveFile(res,path.join(PUBLIC,'mobile-lab.html'));
   if(['/wall-demo','/wall-demo/'].includes(url.pathname)&&['GET','HEAD'].includes(req.method))return serveFile(res,path.join(PUBLIC,'wall-demo.html'));
+  if(/^\/(wolf|spy|bomb|vote)(?:\/[a-f0-9]{32})?\/?$/.test(url.pathname)&&['GET','HEAD'].includes(req.method))return serveFile(res,path.join(PUBLIC,'party.html'));
   if(/^\/play(?:\/[a-f0-9]{32})?\/?$/.test(url.pathname)&&['GET','HEAD'].includes(req.method))return serveFile(res,path.join(PUBLIC,'word-game.html'));
   if(/^\/draw(?:\/[a-f0-9]{32})?\/?$/.test(url.pathname)&&['GET','HEAD'].includes(req.method))return serveFile(res,path.join(PUBLIC,'draw-game.html'));
   if(/^\/mahjong(?:\/[a-f0-9]{32})?\/?$/.test(url.pathname)&&['GET','HEAD'].includes(req.method))return serveFile(res,path.join(PUBLIC,'mahjong.html'));

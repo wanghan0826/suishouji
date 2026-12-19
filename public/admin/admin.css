@@ -197,3 +197,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .spark{width:25%}
 }
 
+
+@media(min-width:961px){#gameRanks{max-height:212px;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#b6b9df #eef1f8}.rank-line{scroll-snap-align:start}}

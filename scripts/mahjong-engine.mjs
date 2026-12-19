@@ -169,9 +169,35 @@ export function tick(r,now){
     if(bot&&now>=r.botAt||now>=r.deadline){const a=available(r,s);if(bot&&a.hu)playAction(r,s,{type:'hu'},now);else if(bot&&a.kongs.length)playAction(r,s,{type:'kong',kind:a.kongs[0].type,tile:a.kongs[0].tile},now);else playAction(r,s,{type:'discard',tile:bot?botDiscard(r.hands[s]):r.drawn??r.hands[s].at(-1)},now);return true;}
   }return false;
 }
+// Waiting tiles use the real room rules. Unknown copies include other hands and
+// the reserve. Never inspect the wall, another hand or a concealed opponent kong.
+function waitingTiles(r,me) {
+  if(!['playing','respond'].includes(r.phase))return {};
+  const hand=r.hands[me], melds=r.melds[me];
+  const visible=count(hand);
+  for(const river of r.rivers)for(const t of river)visible[t]++;
+  r.melds.forEach((sets,i)=>{
+    for(const m of sets)if(i===me || m.type!=='an')visible[m.tile]+=m.type==='pong'?3:4;
+  });
+  if(r.pending?.rob)visible[r.pending.tile]++;
+  const result={};
+  const options=r.phase==='playing' && r.turn===me ? new Set(hand) : [null];
+  for(const discard of options) {
+    const kept=[...hand];
+    if(discard!==null)kept.splice(kept.indexOf(discard),1);
+    const waits=[];
+    for(let tile=0;tile<34;tile++) {
+      if(visible[tile]<4 && winningHand([...kept,tile],melds,r.rules))
+        waits.push({tile,unseen:4-visible[tile]});
+    }
+    if(waits.length)result[discard??'now']=waits;
+  }
+  return result;
+}
+
 export function roomView(r,id,token,now){
   const me=r.seats.findIndex(s=>s?.userId===id&&!s.away),host=r.seats.find(s=>s?.userId===r.hostId);
   if(me<0)return {preview:{host:host?.name||'朋友',count:r.seats.filter(Boolean).length,phase:r.phase,canJoin:r.phase==='lobby'&&r.seats.some(s=>!s)||r.seats.some(s=>s?.userId===id&&s.away)&&!['closed','finished'].includes(r.phase),rules:{...DEFAULT_RULES,...r.rules}}};
   const revealed=['between','finished'].includes(r.phase);
-  return {room:{token,phase:r.phase,version:r.version,handNo:r.handNo,rules:{...DEFAULT_RULES,...r.rules},me,hostId:r.hostId,dealer:r.dealer,turn:r.turn,remaining:Math.max(0,r.wall.length-r.rules.reserve),wallCount:r.wall.length,deadline:r.deadline,serverNow:now,drawn:r.turn===me&&r.phase==='playing'?r.drawn:null,hand:[...r.hands[me]],seats:r.seats.map((s,i)=>s?{...s,handCount:r.hands[i].length,melds:r.melds[i].map(m=>m.type==='an'&&i!==me&&!revealed?{type:'an',tile:null,from:null}:m),river:r.rivers[i],...(revealed?{hand:r.hands[i]}:{})}:null),actions:available(r,me),pending:r.pending?{id:r.pending.id,tile:r.pending.tile,from:r.pending.from,rob:r.pending.rob,responded:Object.hasOwn(r.pending.choices,me)}:null,result:r.result,log:r.log,discards:r.discards||[],sounds:r.sounds??r.discards??[]}};
+  return {room:{token,phase:r.phase,version:r.version,handNo:r.handNo,rules:{...DEFAULT_RULES,...r.rules},me,hostId:r.hostId,dealer:r.dealer,turn:r.turn,remaining:Math.max(0,r.wall.length-r.rules.reserve),wallCount:r.wall.length,deadline:r.deadline,serverNow:now,drawn:r.turn===me&&r.phase==='playing'?r.drawn:null,hand:[...r.hands[me]],seats:r.seats.map((s,i)=>s?{...s,handCount:r.hands[i].length,melds:r.melds[i].map(m=>m.type==='an'&&i!==me&&!revealed?{type:'an',tile:null,from:null}:m),river:r.rivers[i],...(revealed?{hand:r.hands[i]}:{})}:null),actions:available(r,me),listening:waitingTiles(r,me),pending:r.pending?{id:r.pending.id,tile:r.pending.tile,from:r.pending.from,rob:r.pending.rob,responded:Object.hasOwn(r.pending.choices,me)}:null,result:r.result,log:r.log,discards:r.discards||[],sounds:r.sounds??r.discards??[]}};
 }

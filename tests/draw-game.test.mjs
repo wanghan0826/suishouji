@@ -174,3 +174,58 @@ test('a full ten-player room fans out one stroke to nine live readers and settle
   const guesses=await Promise.all(Array.from({length:9},(_,i)=>f.call(base+'/guess',{user:i+2,data:{round:1,text:answer}})));assert.ok(guesses.every(g=>g.status===200));const result=(await f.call(base)).data.room;assert.equal(result.turn.correctCount,9);assert.equal(result.turn.reason,'all');assert.equal(new Set(f.db.prepare('SELECT rank FROM draw_correct').all().map(r=>r.rank)).size,9);assert.ok(result.members.every(m=>m.score===0));
  }finally{for(const c of connections){c.controller.abort();await c.reader.cancel().catch(()=>{});}}
 });
+
+test('finished-room replay only returns settled drawings to their own participants, with no candidate set',async t=>{
+ const f=await fixture(t),r=await f.call('',{data:{mode:'studio'}}),token=r.data.room.token,base='/'+token;
+ await f.call(base+'/start',{data:{}});
+ const first=(await f.choose(token)).data.room.turn;
+ await f.call(base+'/stroke',{data:stroke()});
+ assert.equal((await f.call(base+'/recap')).status,409);
+ f.advance(90001);await f.call(base);f.advance(8001);
+ await f.call(base+'/join',{user:2,data:{}});
+ const second=(await f.choose(token)).data.room.turn;
+ await f.call(base+'/stroke',{data:stroke(2)});
+ await f.call(base+'/close',{data:{}});
+ const recap=(await f.call(base+'/recap',{user:2})).data;
+ assert.equal(recap.count,1);assert.equal(recap.answer,second.answer);
+ assert.equal(recap.board.length,1);assert.ok(!Object.hasOwn(recap,'choices'));
+ assert.equal((await f.call(base+'/recap?index=1',{user:2})).status,400);
+ assert.equal((await f.call(base+'/recap?index=1')).data.answer,first.answer);
+ assert.equal((await f.call(base+'/recap',{user:3})).status,403);
+ await f.call(base+'/leave',{user:2,data:{}});
+ assert.equal((await f.call(base+'/recap',{user:2})).status,403);
+});
+test('a new drawing match is host initiated, retry safe, opt in and does not overwrite results',async t=>{
+ const f=await fixture(t),token=await f.start(),base='/'+token;
+ assert.equal((await f.call(base+'/rematch',{data:{}})).status,409);
+ await f.call(base+'/nickname',{user:2,data:{nickname:'小画笔'}});
+ const answer=(await f.call(base)).data.room.turn.answer;
+ await f.call(base+'/guess',{user:2,data:{text:answer,round:1}});
+ f.advance(90001);await f.call(base);
+ await f.call(base+'/close',{data:{}});
+ assert.equal((await f.call(base+'/rematch',{user:2,data:{}})).status,403);
+ const r=(await f.call(base+'/rematch',{data:{}})).data.room;
+ assert.ok(r.rematch);assert.notEqual(r.rematch,token);
+ assert.equal((await f.call(base+'/rematch',{data:{}})).data.room.rematch,r.rematch);
+ assert.equal((await f.call(base,{user:2})).data.room.rematch,r.rematch);
+ assert.ok(!(await f.call(base,{user:4})).data.preview.rematch);
+ const newBase='/'+r.rematch;
+ assert.equal((await f.call(newBase)).data.room.members.length,1);
+ assert.ok((await f.call(newBase,{user:2})).data.preview.canJoin);
+ const next=(await f.call(newBase+'/join',{user:2,data:{}})).data.room;
+ assert.equal(next.mode,'party');assert.equal(next.phase,'lobby');
+ assert.equal(next.members[1].name,'小画笔');assert.equal(next.members[1].seat,1);assert.equal(next.members[1].score,0);
+ assert.equal((await f.call(base)).data.room.members[1].score,2);
+});
+
+test('unanswered studio departures no longer block automatic scoring for the remaining guessers',async t=>{
+ const f=await fixture(t),created=await f.call('',{data:{mode:'studio'}}),token=created.data.room.token,base='/'+token;
+ for(const user of [2,3])await f.call(base+'/join',{user,data:{}});
+ await f.call(base+'/start',{data:{}});
+ const {answer}=(await f.choose(token)).data.room.turn;
+ await f.call(base+'/guess',{user:2,data:{round:1,text:answer}});
+ await f.call(base+'/leave',{user:3,data:{}});
+ const result=(await f.call(base)).data.room;
+ assert.equal(result.phase,'between');assert.equal(result.turn.reason,'all');
+ assert.equal(result.members[1].score,100);assert.equal(result.members[0].score,10);
+});

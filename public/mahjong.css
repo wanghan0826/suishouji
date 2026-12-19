@@ -200,3 +200,33 @@
  .mj-home-grid{grid-template-columns:minmax(0,1fr);gap:14px}.mj-panel{padding:18px}.mj-section-head h2{font-size:19px}.mj-section-number{font-size:29px}.mj-panel>.mj-muted{font-size:11px;margin:8px 0 15px}.mj-side-panels{gap:14px}.mj-rule-grid{gap:10px 12px}.mj-rule-grid label{font-size:11px}.mj-rule-grid select{font-size:16px;padding:8px 6px}.mj-advanced>summary small{font-size:9px}.mj-join-panel form input{font-size:16px}.mj-help{padding:0 16px;margin-top:14px}.mj-help>summary{font-size:12px;gap:6px}.mj-help>summary small{font-size:9px}.mj-help-steps{grid-template-columns:1fr;gap:0}.mj-invite-panel{align-items:flex-start}.mj-invite-panel h2{font-size:16px}.mj-invite-panel button{padding:8px 11px;font-size:12px}
 }
 @media(max-width:360px){.mj-intro-copy{max-width:70%}.mj-intro-art{right:-8px;width:135px;opacity:.95}.mj-intro-art img{width:96px;height:125px}.mj-intro-art .mj-cover svg{width:24px;height:34px}.mj-tags{gap:3px}.mj-tags span{padding:3px 4px;font-size:8px}.mj-advanced>summary small{display:none}.mj-section-head h2{font-size:18px}.mj-help>summary small{display:none}}
+
+/* Personal listening cues use the same tile identity and hand rules as the server. */
+.mj-table .mj-hand-label{bottom:calc(100% + 13px);left:0;width:100%;align-items:center}
+.mj-table #mjSelection{color:#e0f4ee;font-size:clamp(10px,1.4 * var(--game-vw),14px);line-height:16px;max-width:62%;border-radius:4px;padding:1px 5px;background:#0e383ded}
+.mj-table #mjSelection.waiting{color:#ffe39d;font-weight:700}
+.mj-table .mj-playbar{left:auto;right:2%;bottom:calc(var(--mj-hand-h) + 20px);max-width:34%;text-align:right}
+.mj-table #mjTurnHint{font-size:clamp(10px,1.35 * var(--game-vw),14px);background:#0e383ded;border-radius:4px;padding:2px 5px;color:#e8f9ef;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.mj-table .mj-tile.can-listen::after{content:'听';position:absolute;right:-1px;bottom:1px;color:#513718;background:#ffd775;box-shadow:0 1px 4px #071f21aa;border:1px solid #fff4d1;border-radius:5px;font:bold clamp(10px,1.25 * var(--game-vw),14px)/1.15 system-ui;padding:0 2px;pointer-events:none}
+.mahjong-page .mj-actions .mj-hu,.mahjong-page #mjDiscard.confirm-skip{background:linear-gradient(#f87646,#b93721);border-color:#ffe9aa;color:#fff5d7;box-shadow:0 3px 0 #77291b}
+.mj-actions .mj-hu{font-size:16px}
+.mj-table .mj-actions{bottom:calc(var(--mj-hand-h) + 50px)}
+.mj-table .mj-actions button{touch-action:manipulation}
+.mahjong-page .mj-table #mjDiscard:disabled{background:#0d3941;border:1px solid #497278;color:#c0dbd7;opacity:1;box-shadow:none}
+@media(orientation:landscape) and (max-height:380px),(orientation:portrait) and (pointer:coarse) and (max-width:380px){
+ .mj-table .mj-hand-label{bottom:calc(100% + 11px)}
+ .mj-table .mj-playbar{bottom:calc(var(--mj-hand-h) + 17px)}
+}
+
+.mj-table-toolbar #mjCenterStatus{font-size:clamp(11px,1.5 * var(--game-vw),15px);line-height:1.6;color:#dcefe6;font-weight:600;max-width:36%;overflow:hidden;text-overflow:ellipsis}
+.mj-table-toolbar #mjCenterStatus.my-turn{color:#ffe098}
+.mj-table-toolbar #mjCenterStatus[hidden]{display:none}
+.mj-table:has(.mj-lobby:not([hidden])) .mj-playbar,.mj-showing-result .mj-playbar{display:none}
+@media(orientation:landscape) and (max-width:720px),(orientation:portrait) and (pointer:coarse) and (max-height:720px){
+ .mahjong-page .mj-table-toolbar .mj-toolbar-actions button{min-width:38px;padding-inline:6px}
+ .mj-toolbar-actions button>span:not([data-mj-icon]){display:none}
+}
+
+.mj-table .mj-tile.can-listen::after{right:-1px;bottom:-2px;padding:0 1px;line-height:1.05}
+.mahjong-page .mj-table #mjDiscard.confirm-skip{font-size:12px;white-space:nowrap}
+.mj-table .mj-felt::after{display:none}

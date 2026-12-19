@@ -36,3 +36,113 @@
 .draw-nickname-dialog #drawNicknameSave{background:var(--accent);color:var(--bg)}
 .draw-nickname-dialog :is(button,input):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(max-width:760px){.draw-player-nickname{max-width:110px}.draw-audience-actions{gap:4px}.draw-nickname-dialog{padding:18px}.draw-immersive .draw-player .draw-player-nickname{max-width:100px}}
+
+/* Shared drawing desk and end-of-match review */
+.in-draw-room .draw-room-bar h2,.in-draw-room .draw-room-bar p,.draw-finished h3,#drawMedals span,#drawReplayStatus{overflow-wrap:anywhere}
+.in-draw-room .draw-room-buttons button,.in-draw-room .draw-room-buttons button:hover{margin:0}
+.draw-waiting .draw-board-panel,.draw-waiting .draw-side,.draw-settled .draw-audience-panel,.draw-settled .draw-board-panel,.draw-settled .draw-result{display:none!important}
+.draw-waiting .draw-layout,.draw-settled .draw-layout{display:block}
+.draw-waiting .draw-audience-panel{border:1px solid var(--border);border-radius:14px;padding:16px;background:var(--surface)}
+.draw-waiting .draw-players{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));overflow:visible;margin:10px 0}
+.draw-waiting .draw-player{min-width:0}
+.draw-waiting .draw-player strong{display:none}
+.draw-settled .draw-room-bar p{display:none}
+.draw-settled .draw-finished{margin:0 auto;max-width:780px}
+.draw-finished h3{font-size:clamp(19px,3.4vw,26px)}
+#drawMedals{padding:0;list-style:none;margin:12px 0;display:grid;gap:5px}
+#drawMedals li{display:grid;grid-template-columns:35px minmax(0,1fr) auto;gap:8px;align-items:center;border-radius:10px;background:var(--surface2);padding:9px 12px;font-size:14px}
+#drawMedals b{color:var(--accent);font-variant-numeric:tabular-nums}
+#drawMedals [data-self=true]{box-shadow:inset 3px 0 var(--accent)}
+#drawReplay{background:var(--surface);border:1px solid var(--border);border-radius:16px;margin:auto;color:var(--text);width:min(680px,96vw);max-height:96dvh;padding:16px;overflow:auto}
+#drawReplay::backdrop{background:#151637ad}
+#drawReplay header,.replay-actions{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#drawReplay h2{font-size:18px;margin:0}
+#drawReplayStatus{font-size:13px;color:var(--text2);margin:6px 0 12px}
+#drawReplayCanvas{display:block;width:100%;max-width:none;height:min(59dvh,480px);object-fit:contain;background:#dde1ef;border-radius:10px;margin:0 0 12px}
+#drawReplay button,#drawShapes button,#drawBubbleToggle{color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px;font-size:13px;font-weight:650;cursor:pointer;min-height:40px}
+#drawReplay .replay-actions button{flex:1;padding:6px 0}
+#drawReplay button:disabled{opacity:.45}
+#drawReplayPlay,#drawShapes button[aria-pressed=true]{color:#fff!important;background:#5347da!important;border-color:#5347da!important}
+#drawBubbleToggle{padding:0 7px;min-height:24px;border:0;font-size:11px;color:var(--accent);background:var(--surface2)}
+#drawShapes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;min-width:0}
+#drawShapes button{padding:3px 8px;min-height:38px;white-space:nowrap;background:var(--surface)}
+.draw-immersive #drawTools{display:grid;grid-template-columns:1fr auto auto;gap:4px 8px;align-items:center;max-width:none;grid-template-rows:auto auto}
+.draw-immersive #drawShapes{grid-row:1;grid-column:1}
+.draw-immersive #drawColors{grid-row:1;grid-column:2/-1}
+.draw-immersive #drawTools .brush-widths{max-width:none;grid-row:2}
+.draw-immersive #drawTools :is(#drawUndo,#drawClear){margin:0;min-height:44px;min-width:52px;border-radius:7px}
+.draw-immersive #drawTools #drawUndo{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.draw-immersive #drawTools .brush-widths button[aria-pressed=true]{background:#5347da;border-color:#5347da}
+.draw-immersive .draw-board-panel{grid-template-rows:36px minmax(0,1fr) auto 29px}
+.draw-immersive .draw-board-footer{grid-row:4;padding:0 8px;display:flex;align-items:center}
+.draw-immersive .draw-board-wrap{background:#dee3ee}
+.draw-immersive .draw-choose-panel{justify-content:safe center}
+.draw-immersive .draw-guess-row input{font-size:16px;min-width:0}
+.draw-immersive #drawNext:disabled{opacity:.58}
+.draw-immersive.draw-break .draw-audience-panel{display:none}
+.draw-immersive.draw-break .draw-layout{grid-template-rows:minmax(0,1fr) auto}
+.draw-immersive.draw-break #drawResult{position:static;max-height:30dvh;border-radius:0;box-shadow:none;padding:8px 14px;border:0;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 10px}
+.draw-immersive #drawResult h3{margin:0;font-size:15px;line-height:1.4}
+#drawResult #drawSave{grid-row:1;grid-column:2;min-height:38px;font-size:12px;padding:5px 12px;margin:0}
+.draw-immersive #drawRoundScores,.draw-immersive #drawScoringNote{grid-column:1/-1;margin:0}
+@media(min-width:850px), (min-width:620px) and (max-height:520px){
+ .draw-immersive #drawRoom .draw-layout{grid-template-columns:minmax(0,1fr) clamp(235px,29vw,390px);grid-template-rows:minmax(0,1fr)}
+ .draw-immersive .draw-audience-panel{border-left:1px solid var(--border);grid-template-rows:auto auto minmax(0,1fr);padding:8px 12px 12px}
+ .draw-immersive .draw-audience-title{flex-wrap:wrap}
+ .draw-immersive .draw-players{display:flex;flex-wrap:wrap;align-content:start;gap:2px;max-height:32dvh;overflow:auto;margin-bottom:8px}
+ .draw-immersive .draw-player{width:100%;height:auto}
+ .draw-immersive .draw-player strong{margin-left:auto}
+ .draw-immersive .draw-messages p{padding:4px 0;font-size:13px}
+ .draw-immersive.draw-break #drawResult{display:flex;flex-direction:column;justify-content:safe center;align-items:flex-start;max-height:100%;height:100%;padding:18px;gap:15px}
+ .draw-immersive #drawResult h3{font-size:18px}
+ .draw-immersive #drawResult #drawSave{align-self:stretch}
+}
+@media(max-width:760px){
+ .draw-immersive #drawTools{grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto auto;padding:3px 7px;gap:3px 4px}
+ .draw-immersive #drawShapes{grid-column:1/-1;grid-row:2}
+ .draw-immersive #drawColors{grid-row:1;grid-column:1/-1}
+ .draw-immersive #drawTools .brush-widths{grid-row:3}
+ .draw-immersive #drawShapes button{min-height:34px;font-size:12px}
+ .draw-immersive #drawColors button{min-height:37px}
+ .draw-immersive #drawTools :is(#drawUndo,#drawClear){min-width:44px}
+}
+@media(max-height:550px){
+ .draw-immersive .draw-board-panel{grid-template-rows:30px minmax(0,1fr) auto 0}
+ .draw-immersive .draw-board-footer{display:none}
+ .draw-immersive #drawShapes button,.draw-immersive #drawColors button,.draw-immersive #drawTools .brush-widths button,.draw-immersive #drawTools :is(#drawUndo,#drawClear){min-height:32px}
+ .draw-immersive #drawTools{padding:2px 6px}
+ .draw-immersive .draw-players{max-height:21dvh}
+}
+@media(max-height:550px) and (max-width:619px){
+ .draw-immersive.draw-artist #drawRoom .draw-layout{grid-template-rows:minmax(0,1fr) 66px}
+ .draw-immersive.draw-artist .draw-audience-panel{grid-template-rows:28px 32px}
+ .draw-immersive.draw-artist .draw-side{display:none}
+ .draw-immersive.draw-break #drawRoom .draw-layout{grid-template-rows:minmax(0,1fr) auto}
+}
+
+body.draw-immersive #drawRoom .draw-board-wrap{background-color:#e4e7f1;background-image:radial-gradient(#c4cbe0 .8px,transparent .8px);background-size:12px 12px}
+.draw-immersive #drawRoom .draw-room-bar{align-items:center}
+.draw-immersive #drawRoom #drawTimer[data-urgent=true]{color:#d7433b}
+.draw-waiting .draw-room-bar h2,.draw-settled .draw-room-bar h2{line-height:1.4}
+.draw-waiting .draw-room-bar>div:first-child,.draw-settled .draw-room-bar>div:first-child{flex:1;min-width:0}
+.draw-waiting #drawRoom .draw-room-bar,.draw-settled #drawRoom .draw-room-bar{align-items:center}
+.draw-waiting .draw-room-buttons{flex-shrink:0}
+.draw-waiting #drawRoom .draw-room-buttons button{white-space:nowrap}
+.draw-immersive #drawRoom .draw-player[data-drawing=true],.draw-immersive #drawRoom .draw-player[data-guessed=true]{background:var(--surface2);border-radius:7px}
+.draw-waiting .draw-audience-title,.draw-immersive .draw-audience-title{font-size:13px;font-weight:650}
+.draw-immersive .draw-players .draw-player{font-size:12px}
+.draw-immersive #drawProgress,.draw-immersive #drawSync{font-size:12px}
+.draw-immersive .draw-messages p.draw-guessed-message{color:var(--accent);font-weight:700}
+.draw-immersive .draw-choose-panel:before,.draw-settled #drawFinished:before{content:'';background:url(/assets/prism-draw.webp) center/cover;border-radius:14px;display:block}
+.draw-immersive .draw-choose-panel:before{height:min(16dvh,115px);aspect-ratio:3/2;align-self:center;flex-shrink:0;margin-bottom:4px}
+.draw-settled #drawFinished:before{width:74px;height:56px;float:right;margin:0 0 12px 10px}
+.draw-settled #drawMedals{clear:both}
+.draw-immersive .draw-word-choices{max-width:720px;width:100%;margin-inline:auto}
+@media(max-height:565px){.draw-immersive .draw-choose-panel:before{display:none}}
+@media(max-width:380px){
+ .draw-immersive .draw-audience-title{font-size:11px}
+ .draw-waiting #drawRoom .draw-room-bar{flex-direction:column;align-items:stretch}
+ .draw-waiting .draw-room-buttons button{flex:1}
+ .draw-immersive #drawProgress,.draw-immersive #drawSync{font-size:11px}
+}
+

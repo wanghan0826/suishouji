@@ -214,17 +214,44 @@
     finally{if(revision===epoch){busy=false;controls();}}
   }
   function actionButton(label,fn,cls=''){const b=el('button',cls,label);b.type='button';b.dataset.mjMutate='';b.onclick=fn;return b;}
+  let skipHuKey='';
+  function discardOrConfirm(){
+    if(!room?.actions.discard || selected===null || busy)return;
+    const key=[room.token,room.handNo,room.version,selectedIndex].join(':');
+    if(room.actions.hu && skipHuKey!==key){
+      skipHuKey=key;controls();return;
+    }
+    skipHuKey='';
+    mutate('action',{type:'discard',tile:selected});
+  }
   function controls(){
     for(const b of document.querySelectorAll('[data-mj-mutate]'))b.disabled=busy;$('mjSaveRules').disabled=busy;$('mjJoinInvite').disabled=busy||!preview?.canJoin;
     const can=!!room?.actions.discard&&selected!==null&&room.hand.includes(selected);$('mjDiscard').disabled=busy||!can;$('mjDiscard').textContent=busy&&can?'正在出牌…':can?'打出 '+name(selected):'选择手牌';$('mjHand').setAttribute('aria-busy',String(busy));
-    for(const b of $('mjHand').children){const active=selected!==null&&Number(b.dataset.index)===selectedIndex;b.disabled=busy||!room?.actions.discard;b.setAttribute('aria-pressed',String(active));b.classList.toggle('is-pending',busy&&active);b.classList.toggle('same-tile',selected!==null&&!active&&Number(b.dataset.tile)===selected);}
+    for(const b of $('mjHand').children){const active=selected!==null&&Number(b.dataset.index)===selectedIndex;b.disabled=busy||!['playing','respond'].includes(room?.phase);
+      const waiting=!!room?.listening?.[b.dataset.tile];
+      b.classList.toggle('can-listen',waiting);
+      b.setAttribute('aria-label',name(Number(b.dataset.tile))+(b.classList.contains('is-drawn')?'，刚摸到的牌':'')+(waiting?'，打出可听牌':''));
+      b.setAttribute('aria-pressed',String(active));b.classList.toggle('is-pending',busy&&active);b.classList.toggle('same-tile',selected!==null&&!active&&Number(b.dataset.tile)===selected);}
     let seen=0;
     for(const t of $('mjRivers').querySelectorAll('.mj-river-tile')){
       const same=selected!==null&&Number(t.dataset.tile)===selected;
       t.classList.toggle('same-tile',same);
       if(same)seen++;
     }
-    $('mjSelection').textContent=selected!==null?'已选 '+name(selected)+' · 牌河 '+seen+' 张':'点选手牌 · 点牌河可放大';
+    if(!room)return;
+    const play=room.actions.discard;
+    const waits=room.listening?.[play?selected:'now'];
+    const choices=play && Object.keys(room.listening||{}).length;
+    const confirm=room.actions.hu && skipHuKey===[room.token,room.handNo,room.version,selectedIndex].join(':');
+    const info=$('mjSelection');
+    info.classList.toggle('waiting',!!waits||!!choices);
+    if(waits){
+      info.textContent=(play?'打'+name(selected)+'听':'已听')+' '+waits.map(w=>name(w.tile)+'×'+w.unseen).join(' ')+' · 未见张数';
+    }else if(selected!==null)info.textContent=(play?'已选 ':'预选 ')+name(selected)+' · 牌河 '+seen+' 张';
+    else info.textContent=choices?'标「听」的牌打出后可听牌':play?'选牌后确认打出':'可提前选牌';
+    if(!play)$('mjDiscard').textContent=selected===null?'等待出牌':'已预选 '+name(selected);
+    if(confirm)$('mjDiscard').textContent='放弃自摸并出牌';
+    $('mjDiscard').classList.toggle('confirm-skip',!!confirm);
   }
   function meldNode(m,small=false){const d=el('span',small?'':'mj-meld');for(let i=0;i<(m.type==='pong'?3:4);i++)d.append(tile(m.tile,m.tile===null));if(!small)d.append(el('small','',m.type==='pong'?'碰':m.type==='an'?'暗杠':m.type==='bu'?'补杠':'明杠'));return d;}
   function portraitIndex(player){
@@ -269,6 +296,11 @@
     }
     $('mjWallCount').textContent='余 '+r.remaining+' 张';$('mjWallCount').title='另留 '+r.rules.reserve+' 张荒牌';
     $('mjCenterStatus').textContent=r.phase==='respond'?directions[r.pending.from]+'家'+(r.pending.rob?'补杠 ':'打出 ')+name(r.pending.tile):actor>=0?directions[actor]+'家出牌':phases[r.phase];
+    const status=$('mjCenterStatus');
+    status.hidden=!['playing','respond'].includes(r.phase);
+    if(r.phase==='playing' && latest?.handNo===r.handNo && r.seats[latest.seat].river[latest.index]===latest.tile)
+      status.textContent=directions[latest.seat]+'家打出 '+name(latest.tile)+' · '+(actor===r.me?'轮到你':directions[actor]+'家出牌');
+    status.classList.toggle('my-turn',!!(r.actions.discard || r.actions.claims));
     if(changed){scheduleRivers();if($('mjRiverDialog').open)paintRivers();}
   }
   function scheduleRivers(){if(!riverFrame)riverFrame=requestAnimationFrame(()=>{riverFrame=0;fitRivers();});}
@@ -320,9 +352,9 @@
     const ended=['between','finished'].includes(r.phase);$('mjBoard').hidden=ended;$('mjResult').hidden=!ended;$('mjTable').classList.toggle('mj-showing-result',ended);renderResult();
     $('mjTurnHint').textContent=r.phase==='playing'?(r.turn===r.me?'轮到你：'+(r.drawn===null?'碰后请先出牌':'已摸 '+name(r.drawn)):'等 '+r.seats[r.turn].name+' 出牌'):r.phase==='respond'?(r.actions.claims?'可以响应这张牌':r.pending.responded?'已响应，等其他牌友':'等其他牌友响应'):phases[r.phase];
     const actions=$('mjActions');actions.replaceChildren();const a=r.actions;
-    if(a.hu)actions.append(actionButton('自摸',()=>mutate('action',{type:'hu'})));
+    if(a.hu)actions.append(actionButton('自摸',()=>mutate('action',{type:'hu'}),'mj-hu'));
     for(const k of a.kongs||[])actions.append(actionButton((k.type==='an'?'暗杠 ':'补杠 ')+name(k.tile),()=>mutate('action',{type:'kong',kind:k.type,tile:k.tile})));
-    if(a.claims){for(const c of a.claims)actions.append(actionButton(({hu:'胡 ',kong:'杠 ',pong:'碰 '})[c]+name(a.tile),()=>mutate('action',{type:'claim',choice:c})));actions.append(actionButton('过',()=>mutate('action',{type:'claim',choice:'pass'}),'mj-pass'));}
+    if(a.claims){for(const c of a.claims)actions.append(actionButton(({hu:r.pending.rob?'抢杠胡 ':'胡 ',kong:'杠 ',pong:'碰 '})[c]+name(a.tile),()=>mutate('action',{type:'claim',choice:c}),c==='hu'?'mj-hu':''));actions.append(actionButton('过',()=>mutate('action',{type:'claim',choice:'pass'}),'mj-pass'));}
     const melds=$('mjMyMelds'),meldKey=JSON.stringify(r.seats[r.me].melds);if(melds._key!==meldKey){melds._key=meldKey;melds.replaceChildren(...r.seats[r.me].melds.map(m=>meldNode(m)));}
     renderHand(r);
     document.querySelector('.mj-hand-area').hidden=ended||r.phase==='lobby'||r.phase==='closed';$('mjDiscard').hidden=ended||r.phase==='lobby'||r.phase==='closed';$('mjMyMelds').hidden=ended||r.phase==='lobby';countdown();controls();scheduleRivers();
@@ -330,15 +362,19 @@
   function renderHand(r){
     const hand=$('mjHand'),ordered=[...r.hand];if(r.drawn!==null){ordered.splice(ordered.lastIndexOf(r.drawn),1);ordered.push(r.drawn);}
     const key=r.handNo+':'+r.drawn+':'+ordered.join(',');
-    if(!r.actions.discard){selected=null;selectedIndex=-1;}
     if(handKey===key)return;
-    const hadHand=!!handKey;handKey=key;selected=null;selectedIndex=-1;
+    const hadHand=!!handKey;
+    const keep=selected!==null && handKey.startsWith(r.handNo+':') && ordered.includes(selected);
+    handKey=key;
+    selectedIndex=keep?ordered.indexOf(selected):-1;
+    if(!keep)selected=null;
+    skipHuKey='';
     const old=new Map([...hand.children].map(b=>[b.dataset.key,b])),counts=new Map(),next=[];
     ordered.forEach((t,i)=>{
       const n=(counts.get(t)||0)+1;counts.set(t,n);const id=t+':'+n,drawn=i===ordered.length-1&&r.drawn!==null;
       let b=old.get(id);old.delete(id);
       if(!b){b=el('button','mj-tile');b.type='button';b.dataset.key=id;b.dataset.tile=t;b.append(tile(t));if(hadHand&&drawn)b.classList.add('is-entering');
-        b.onclick=()=>{const index=Number(b.dataset.index);if(selected!==null&&selectedIndex===index){selected=null;selectedIndex=-1;}else{selected=Number(b.dataset.tile);selectedIndex=index;}controls();};}
+        b.onclick=()=>{skipHuKey='';const index=Number(b.dataset.index);if(selected!==null&&selectedIndex===index){selected=null;selectedIndex=-1;}else{selected=Number(b.dataset.tile);selectedIndex=index;}controls();};}
       b.dataset.index=i;b.classList.toggle('is-drawn',drawn);b.setAttribute('aria-label',name(t)+(drawn?'，刚摸到的牌':''));next.push(b);
     });
     for(const b of old.values())b.remove();next.forEach((b,i)=>{if(hand.children[i]!==b)hand.insertBefore(b,hand.children[i]||null);});
@@ -373,7 +409,7 @@
   function scheduleSettlement(){if(!settlementFrame)settlementFrame=requestAnimationFrame(()=>{settlementFrame=0;const rows=[...$('mjResult').querySelectorAll('.mj-settlement-row')];if(!rows.length||$('mjResult').hidden)return;const sizes=rows.map(row=>{const cards=row.querySelector('.mj-settlement-tiles'),count=cards.querySelectorAll('svg').length,groups=cards.children.length;return Math.min(34,(row.clientHeight-12)/1.4,(cards.clientWidth-count-18-(groups-1)*9)/Math.max(1,count));});$('mjResult').style.setProperty('--settlement-tile',Math.max(7,Math.min(...sizes))+'px');});}
   new ResizeObserver(scheduleSettlement).observe($('mjResult'));
   function countdown(){if(!room)return;const left=Math.max(0,Math.ceil((room.deadline-(Date.now()-room._offset))/1000));$('mjCountdown').textContent=room.deadline?String(left).padStart(2,'0'):'—';$('mjCompass').classList.toggle('is-urgent',!!room.deadline&&left<=8);}
-  $('mjDiscard').onclick=()=>{if(selected!==null)mutate('action',{type:'discard',tile:selected});};
+  $('mjDiscard').onclick=discardOrConfirm;
   async function createRoomWithRules(rules){if(!window.SJAuth.user){window.SJAuth.open({purpose:'登录后创建麻将牌室。',resume:()=>createRoomWithRules(rules)});return false;}if(busy)return false;const revision=epoch;busy=true;const b=$('mjCreate').querySelector('button[type=submit]');b.disabled=true;try{const v=await api('',{rules});token=v.room.token;history.pushState(null,'','/mahjong/'+token);accept(v);message('');return true;}catch(err){if(revision===epoch)message(err.message);return false;}finally{if(revision===epoch){busy=false;b.disabled=false;controls();}}}
   $('mjCreate').onsubmit=e=>{e.preventDefault();createRoomWithRules(readRules($('mjCreateRules')));};
   $('mjJoinForm').onsubmit=e=>{e.preventDefault();const value=$('mjRoomLink').value.trim();let next=/^[a-f0-9]{32}$/.test(value)?value:null;try{const u=new URL(value,location.origin);next=next||/^\/mahjong\/([a-f0-9]{32})\/?$/.exec(u.pathname)?.[1];}catch{}if(!next){message('请粘贴完整的麻将邀请链接或32位房间号。');return;}navigate(next);if(!window.SJAuth.user)window.SJAuth.open({purpose:'登录后查看并加入朋友的牌室。',resume:refresh});};

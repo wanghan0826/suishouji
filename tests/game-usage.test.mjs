@@ -25,7 +25,8 @@ test('game usage ranks active players, deduplicates actions and uses Beijing cal
   const week = readGameUsage(db,7,now);
   assert.equal(week.startedAt,windowStart-1);
   assert.deepEqual(week.games.map(({game,players,matches,completed})=>[game,players,matches,completed]),[
-    ['word',2,1,1],['mahjong',1,2,0],['draw',0,0,0],['landlord',0,0,0]
+    ['word',2,1,1],['mahjong',1,2,0],['draw',0,0,0],['landlord',0,0,0],
+    ['wolf',0,0,0],['spy',0,0,0],['bomb',0,0,0],['vote',0,0,0]
   ]);
   assert.equal(readGameUsage(db,30,now).games[0].matches,2);
   assert.equal(db.prepare('SELECT COUNT(*) AS count FROM game_usage_players').get().count,6);

@@ -3,7 +3,7 @@
   <header class="ll-toolbar">
     <a href="/games" id="llBack">← 游戏大厅</a>
     <div id="llRound">经典斗地主</div>
-    <div class="ll-tools"><button type="button" id="llShare" hidden>邀请</button><button type="button" id="llFullscreen" aria-pressed="false">⛶ 全屏</button></div>
+    <div class="ll-tools"><button type="button" id="llLedgerToggle" hidden aria-expanded="false" aria-controls="llLedger">记牌器</button><button type="button" id="llShare" hidden>邀请</button><button type="button" id="llFullscreen" aria-pressed="false">⛶ 全屏</button></div>
   </header>
   <p id="llRotate" role="status" class="ll-notice"></p>
   <p id="llError" role="status" class="ll-notice ll-error"></p>
@@ -28,7 +28,7 @@
   <section id="llLobby" class="ll-panel" hidden><h1>三人牌室</h1><p>先邀请朋友入座，空位会由机器人补齐。</p><ol id="llSeats"></ol><div class="ll-home-actions"><button id="llStart" class="ll-primary">开始对局</button><button id="llLeave">离开牌室</button></div><p id="llWaiting"></p></section>
 
   <section id="llTable" class="ll-table" aria-label="斗地主牌桌" hidden>
-    <div class="ll-stage">
+    <aside id="llLedger" hidden aria-label="两家合计剩牌"><span>两家合计</span><div id="llRankCounts"></div></aside><div class="ll-stage">
       <div class="ll-table-felt" aria-hidden="true"><span>随手记 · 好友牌桌</span></div>
       <div id="llLeft" class="ll-opponent" data-side="left"></div>
       <div class="ll-center-head"><div class="ll-bottom"><small>底牌</small><div id="llBottom"></div></div><div class="ll-clock"><small id="llClockLabel">叫分</small><strong id="llTimer"></strong></div></div>
@@ -41,7 +41,7 @@
     </div>
     <div class="ll-controls" id="llControls"></div>
     <div class="ll-hand-label"><span id="llSelf"></span><span id="llMultiplier"></span></div>
-    <p class="ll-select-help" id="llSelectHelp">点选或划过手牌，再点出牌</p>
+    <p class="ll-select-help" id="llSelectHelp" role="status">点选或划过手牌，再点出牌</p>
     <div class="ll-hand" id="llHand" role="group" aria-label="我的手牌"></div>
   </section>
 
@@ -69,4 +69,4 @@
     <label class="appearance-option"><span>背景图片轮播<small>每 12 秒更换一张帖子配图，关闭后固定当前图片</small></span><input id="appearanceSlideshow" type="checkbox"></label>
   </div>
   <p class="appearance-state" id="appearanceState" role="status"></p><p class="appearance-saved" id="appearanceSaved">选择会自动保存在当前浏览器</p>
-</dialog><script src="/interface-icons.js"></script><script src="/user-auth.js"></script><script src="/social-inbox.js"></script><script src="/touch-ui.js"></script><script src="/game-landscape.js"></script><script src="/landlord.js"></script></body></html>
+</dialog><script src="/interface-icons.js"></script><script src="/user-auth.js"></script><script src="/social-inbox.js"></script><script src="/touch-ui.js"></script><script src="/game-landscape.js"></script><script type="module" src="/landlord.js"></script></body></html>

@@ -11,6 +11,8 @@ const rawCookie = (req, local) => {
 
 // Store categories only: never retain a room token, username, full URL or referrer.
 export function growthEntry(path) {
+  const table=/^\/(landlord|wolf|spy|bomb|vote)(\/[a-f0-9]{32})?\/?$/.exec(path);
+  if(table)return table[1]+(table[2]?'_invite':'');
   if (['/', '/index.html'].includes(path)) return 'home';
   if (['/feedback', '/feedback/', '/game-feedback.html'].includes(path)) return 'feedback';
   if (/^\/games\/?$/.test(path) || path === '/games.html') return 'games';
@@ -112,7 +114,7 @@ export function readGrowthMetrics(db, days = 7, now = Date.now()) {
     return {eligible, returned, pending, rate: eligible ? returned / eligible : null};
   };
   const played = cohort.filter(u => u.played).length;
-  const registrations = {total: cohort.length, played, playedRate: cohort.length ? played / cohort.length : null, observed: observed.length, firstDayPlayers: firstDay.length, gamePage: observed.filter(u => ['word', 'word_invite', 'games', 'draw', 'draw_invite', 'mahjong', 'mahjong_invite'].includes(u.registration_entry)).length, inviteEntry: cohort.filter(u => ['word_invite','draw_invite','mahjong_invite'].includes(u.entry)).length, unattributed: cohort.filter(u => !u.entry || u.entry === 'unknown').length, communityAfter: observed.filter(u => u.first_at && u.community_after_at >= u.first_at && u.community_after_at <= now).length, mutual: cohort.filter(u => u.played && u.mutual).length};
+  const registrations = {total: cohort.length, played, playedRate: cohort.length ? played / cohort.length : null, observed: observed.length, firstDayPlayers: firstDay.length, gamePage: observed.filter(u => ['word', 'word_invite', 'games', 'draw', 'draw_invite', 'mahjong', 'mahjong_invite','landlord','wolf','spy','bomb','vote','landlord_invite','wolf_invite','spy_invite','bomb_invite','vote_invite'].includes(u.registration_entry)).length, inviteEntry: cohort.filter(u => ['word_invite','draw_invite','mahjong_invite','landlord_invite','wolf_invite','spy_invite','bomb_invite','vote_invite'].includes(u.entry)).length, unattributed: cohort.filter(u => !u.entry || u.entry === 'unknown').length, communityAfter: observed.filter(u => u.first_at && u.community_after_at >= u.first_at && u.community_after_at <= now).length, mutual: cohort.filter(u => u.played && u.mutual).length};
   const batch = `FROM growth_visits v LEFT JOIN growth_registrations r ON r.visitor_hash=v.visitor_hash LEFT JOIN site_users u ON u.id=r.user_id WHERE v.first_at BETWEEN ? AND ?`;
   const entries = db.prepare(`SELECT v.entry,COUNT(*) visitors,SUM(CASE WHEN u.disabled=0 THEN 1 ELSE 0 END) registrations ${batch} GROUP BY v.entry ORDER BY visitors DESC,v.entry`).all(sinceAt, now);
   const channels = db.prepare(`SELECT v.channel,COUNT(*) visitors,SUM(CASE WHEN u.disabled=0 THEN 1 ELSE 0 END) registrations ${batch} GROUP BY v.channel ORDER BY visitors DESC,v.channel`).all(sinceAt, now);

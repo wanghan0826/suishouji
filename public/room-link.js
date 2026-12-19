@@ -12,7 +12,7 @@ for (const form of document.querySelectorAll('form.quick-join')) {
       try {
         const url = new URL(value, location.origin);
         if (/^https?:$/.test(url.protocol))
-          match = /^\/(play|draw|landlord|mahjong)\/([a-f0-9]{32})\/?$/.exec(url.pathname);
+          match = /^\/(play|draw|landlord|mahjong|wolf|spy|bomb|vote)\/([a-f0-9]{32})\/?$/.exec(url.pathname);
       } catch {}
     }
     if (!match || (game && game !== match[1])) {
