@@ -102,6 +102,44 @@ export function createAdminService({db,dataDir,publicDir,origin='https://example
       if(likesMatch&&req.method==='GET'){const id=checkId(likesMatch[1]);if(!db.prepare('SELECT id FROM posts WHERE id=?').get(id))throw failure(404,'帖子不存在');const before=url.searchParams.has('before')?checkId(url.searchParams.get('before')):Number.MAX_SAFE_INTEGER;json(res,200,{id,...readPostHeartPeople(db,id,before)});return true;}
       if(p==='/api/admin/assistant'&&req.method==='GET'){json(res,200,assistant?.status()||{enabled:false,name:'小记',model:'deepseek-flash'});return true;}
       if(p==='/api/admin/assistant'&&req.method==='POST'){if(!assistant)throw failure(503,'助手暂时不可用');const result=await assistant.configure(await body(req));audit(s.username,'assistant_config','小记');json(res,200,result);return true;}
+      const reviewAction=/^\/api\/admin\/reviews\/(\d+)\/(archive|restore)$/.exec(p);
+      if(p==='/api/admin/reviews'||reviewAction){
+        // The public reviews service creates this table after the admin service starts.
+        if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='review_materials'").get()){
+          throw failure(503,'复习资料库暂未就绪');
+        }
+        if(!reviewAction&&req.method==='GET'){
+          const {limit,page}=pagination(url);
+          const state=url.searchParams.get('state')||'all',course=url.searchParams.get('course')||'';
+          if(!['all','visible','archived'].includes(state))throw failure(400,'无效状态');
+          if(course&&!['security','database'].includes(course))throw failure(400,'无效课程');
+          const filters=[],args=[];
+          if(state==='visible')filters.push('r.hidden=0 AND u.disabled=0');
+          if(state==='archived')filters.push('r.hidden=1');
+          if(course){filters.push('r.course=?');args.push(course);}
+          const from=' FROM review_materials r JOIN site_users u ON r.user_id=u.id'+(filters.length?' WHERE '+filters.join(' AND '):'');
+          const total=db.prepare('SELECT count(*) n'+from).get(...args).n;
+          const items=db.prepare('SELECT r.id,r.title,r.course,r.created_at,r.hidden,u.username,u.disabled'+from+
+            ' ORDER BY r.id DESC LIMIT ? OFFSET ?').all(...args,limit,(page-1)*limit);
+          json(res,200,{items,total,page,limit});return true;
+        }
+        if(reviewAction&&req.method==='POST'){
+          const id=checkId(reviewAction[1]),action=reviewAction[2],hidden=action==='archive'?1:0;
+          await body(req);
+          db.exec('BEGIN IMMEDIATE');
+          try{
+            const row=db.prepare('SELECT hidden FROM review_materials WHERE id=?').get(id);
+            if(!row)throw failure(404,'资料不存在或已由上传者撤回');
+            if(row.hidden!==hidden){
+              db.prepare('UPDATE review_materials SET hidden=? WHERE id=?').run(hidden,id);
+              audit(s.username,'review_'+action,id);
+            }
+            db.exec('COMMIT');
+          }catch(e){db.exec('ROLLBACK');throw e;}
+          json(res,200,{ok:true});return true;
+        }
+        throw failure(405,'请求方式无效');
+      }
       if(p==='/api/admin/space-updates'&&req.method==='GET'){json(res,200,{items:db.prepare('SELECT s.id,s.text,s.created_at,s.hidden,u.username FROM space_updates s JOIN site_users u ON u.id=s.user_id ORDER BY s.id DESC LIMIT 30').all()});return true;}
       if(p==='/api/admin/space-danmaku'&&req.method==='GET'){json(res,200,{items:db.prepare(`SELECT d.id,d.text,d.created_at,d.hidden,CASE WHEN ${visibleSpaceMessage('d')} THEN 0 ELSE 1 END contextHidden,a.username,o.username space_owner FROM space_danmaku d JOIN site_users a ON a.id=d.author_id JOIN site_users o ON o.id=d.user_id ORDER BY d.id DESC LIMIT 30`).all()});return true;}
       const danmakuAction=/^\/api\/admin\/space-danmaku\/(\d+)\/(archive|restore)$/.exec(p);

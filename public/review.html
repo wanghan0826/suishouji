@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>{{courseName}}复习资料 · 随手记</title>
+  <meta name="description" content="查看、下载和分享{{courseName}}的复习笔记、课件与练习题。">
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/appearance.css">
+  <link rel="stylesheet" href="/plaza.css">
+  <link rel="stylesheet" href="/user-auth.css">
+  <link rel="stylesheet" href="/platform.css">
+  <script src="/appearance.js"></script>
+  <link rel="stylesheet" href="/interaction.css">
+  <link rel="stylesheet" href="/graphic.css">
+  <link rel="stylesheet" href="/navigation.css">
+  <link rel="stylesheet" href="/prism.css">
+  <link rel="stylesheet" href="/review.css">
+</head>
+<body class="plaza-page review-page" data-course="{{course}}">
+<header class="plaza-header"><a class="brand" href="/"><span class="brand-icon" aria-hidden="true"><svg aria-hidden="true" class="pr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M4 8.5C4 5.46 6.46 3 9.5 3H16a6 6 0 0 1 6 6v3a6 6 0 0 1-6 6h-4l-5 4v-4.5A5.5 5.5 0 0 1 4 13M2 10h7l1.8-3.5 2.8 7L15.5 10H18"/></svg></span><span class="brand-name">随手记</span></a><nav aria-label="主导航"><a href="/">弹幕首页</a><a href="/games">游戏大厅</a><a href="/plaza">社区广场</a><a href="/space">我的空间</a></nav><div><button id="btnAppearance" class="btn-ghost">主题</button><button id="btnAccount" class="btn-ghost">登录 / 注册</button></div></header>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 3.5 5.5V11c0 5 3.5 8.5 8.5 11 5-2.5 8.5-6 8.5-11V5.5Z M8.5 11.5l2.5 2.6 4.8-5"/></symbol>
+  <symbol id="i-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3.4"/><path d="M4 5.5v13c0 4.4 16 4.4 16 0v-13M4 12c0 4.4 16 4.4 16 0"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V3m-5.5 5.5L12 3l5.5 5.5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5m-13 5v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="m9 15 6-6m-4.5-2 2-2a4.6 4.6 0 1 1 6.5 6.5l-2 2m-3.5 3.5-2 2A4.6 4.6 0 0 1 5 12.5l2-2"/></symbol>
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2.5 11V5a1 1 0 0 1 1-1H9l2 2.5h8a1 1 0 0 1 1 1V10M3 19l-1-8a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1l-2 8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/></symbol>
+</svg>
+<main class="library">
+  <nav class="courses" aria-label="切换复习课程">
+    <a href="/review/security" {{securityCurrent}}><svg class="ri" aria-hidden="true"><use href="#i-shield"/></svg>计算机安全导论</a>
+    <a href="/review/database" {{databaseCurrent}}><svg class="ri" aria-hidden="true"><use href="#i-data"/></svg>数据库系统</a>
+  </nav>
+  <section class="review-hero" aria-labelledby="courseTitle">
+    <div class="course-copy">
+      <div class="eyebrow">期末复习资料库</div>
+      <h1 id="courseTitle">{{courseName}}</h1>
+      <p class="for-security">分享课堂笔记、密码计算例题和协议流程图。</p>
+      <p class="for-database">分享 SQL 练习、关系模式设计和事务复习笔记。</p>
+      <div class="hero-actions">
+        <button type="button" class="rc primary" id="openUpload"><svg class="ri" aria-hidden="true"><use href="#i-up"/></svg>上传资料</button>
+        <button type="button" class="rc subtle" id="copyPage"><svg class="ri" aria-hidden="true"><use href="#i-link"/></svg>复制链接</button>
+      </div>
+    </div>
+    <svg class="course-art" viewBox="0 0 360 230" aria-hidden="true" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="cover" x2=".95" y2=".9"><stop stop-color="white" stop-opacity=".64"/><stop offset="1" stop-color="white" stop-opacity=".18"/></linearGradient>
+        <linearGradient id="enamel" x1="0" y1="0" x2=".65" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#dbeaff"/></linearGradient>
+        <linearGradient id="core" x2=".75" y2="1"><stop stop-color="var(--art-light)"/><stop offset="1" stop-color="var(--art-dark)"/></linearGradient>
+        <g id="book">
+          <path d="M10 0h131q7 0 7 7v20q0 7-7 7H10Q0 34 0 24V10Q0 0 10 0Z" fill="currentColor"/>
+          <path d="M141 5q-8 12 0 24H48q-10-12 0-24" fill="url(#enamel)"/>
+          <path d="M137 12H58m78 9H71" stroke="#b6b8db" stroke-width="1.5"/>
+          <path d="M14 1v32M21 1v32" stroke="white" stroke-width="3" opacity=".58"/>
+          <path d="M1 20Q1 33 12 33h130" stroke="#142152" opacity=".2" stroke-width="2.5"/>
+        </g>
+        <path id="star" d="M0-11Q1-1 10 0 1 1 0 11-1 1-10 0-1-1 0-11" fill="#ffe398"/>
+      </defs>
+      <circle cx="174" cy="115" r="110" fill="white" fill-opacity=".07"/>
+      <ellipse cx="172" cy="119" rx="163" ry="76" transform="rotate(-17 172 119)" stroke="white" stroke-opacity=".3" stroke-dasharray="4 6"/>
+      <ellipse cx="181" cy="200" rx="125" ry="13" fill="#101948" opacity=".13"/>
+      <g transform="translate(199 29) rotate(14)">
+        <rect width="91" height="122" rx="10" fill="url(#cover)" stroke="white" stroke-width="1.7" stroke-opacity=".65"/>
+        <path d="M19 21h38M19 36h54M19 49h47M19 62h35" stroke="white" stroke-linecap="round" stroke-width="5" opacity=".8"/>
+        <path d="M70-2v31l-9-7-9 7V-2Z" fill="#ffd077"/>
+      </g>
+      <g transform="translate(37 42) rotate(-12 56 66)">
+        <rect x="14" y="6" width="99" height="136" rx="10" fill="#212768" opacity=".2"/>
+        <rect x="11" y="2" width="99" height="136" rx="10" fill="url(#enamel)"/>
+        <path d="M35 21h27" stroke="var(--art-dark)" stroke-width="7" stroke-linecap="round"/>
+        <path d="M35 41h56M35 56h37M35 71h50M35 86h23" stroke="var(--art-dark)" opacity=".24" stroke-width="5" stroke-linecap="round"/>
+        <path d="M6 18h11M6 36h11M6 54h11M6 72h11M6 90h11M6 108h11M6 126h11" stroke="#ffc868" stroke-width="6" stroke-linecap="round"/>
+      </g>
+      <use href="#book" x="73" y="165" color="var(--art-dark)"/>
+      <use href="#book" x="65" y="131" color="#ffb963"/>
+      <use href="#book" transform="translate(78 99) rotate(-4 148 34)" color="var(--art-light)"/>
+      <g class="for-security" transform="translate(162 53) rotate(9 60 76)">
+        <path d="M60 0Q87 18 120 22v46Q120 114 60 146 0 114 0 68V22Q33 18 60 0Z" transform="translate(5 5)" fill="#182275" opacity=".35"/>
+        <path d="M60 0Q87 18 120 22v46Q120 114 60 146 0 114 0 68V22Q33 18 60 0Z" fill="url(#enamel)" stroke="white" stroke-width="2"/>
+        <path d="M60 13Q85 29 109 31v37q0 38-49 66Q11 106 11 68V31q24-2 49-18Z" fill="url(#core)"/>
+        <path d="M44 68V54a16 16 0 1 1 32 0v14" stroke="white" stroke-width="7"/>
+        <rect x="34" y="61" width="52" height="41" rx="9" fill="#ffe094"/>
+        <path d="M60 78v11" stroke="var(--art-dark)" stroke-width="6" stroke-linecap="round"/><circle cx="60" cy="77" r="6" fill="var(--art-dark)"/>
+      </g>
+      <g class="for-database" transform="translate(173 65)">
+        <g id="drive">
+          <path d="M0 19v28c0 26 112 26 112 0V19Z" fill="url(#enamel)"/>
+          <ellipse cx="56" cy="19" rx="56" ry="19" fill="url(#core)" stroke="white" stroke-width="2"/>
+          <circle cx="88" cy="47" r="4" fill="var(--art-dark)"/><circle cx="99" cy="44" r="4" fill="#ffb135"/>
+        </g>
+        <use href="#drive" y="68"/><use href="#drive" y="34"/><use href="#drive"/>
+      </g>
+      <use href="#star" x="26" y="100"/><use href="#star" x="163" y="26"/><use href="#star" x="302" y="130"/>
+      <circle cx="69" cy="22" r="4" fill="#ffdb89"/><circle cx="311" cy="76" r="5" stroke="white" stroke-width="2.5"/>
+    </svg>
+  </section>
+  <section class="review-list" aria-labelledby="listHeading">
+    <div class="list-top">
+      <h2 id="listHeading">复习资料<span id="total"></span></h2>
+      <label class="search"><svg class="ri" aria-hidden="true"><use href="#i-find"/></svg>
+        <input type="search" id="query" maxlength="80" aria-label="搜索资料" placeholder="搜标题、文件名或上传人">
+      </label>
+    </div>
+    <div class="list-tools">
+      <div id="categories" role="group" aria-label="资料分类">
+        <button data-value="" aria-pressed="true">全部</button>
+        <button data-value="notes" aria-pressed="false">笔记</button>
+        <button data-value="slides" aria-pressed="false">课件</button>
+        <button data-value="exercises" aria-pressed="false">习题</button>
+        <button data-value="other" aria-pressed="false">其他</button>
+      </div>
+      <div class="options">
+        <label id="mineLabel" hidden><input type="checkbox" id="mine"> 我上传的</label>
+        <select id="sort" aria-label="排序方式"><option value="new">最新上传</option><option value="downloads">下载最多</option></select>
+      </div>
+    </div>
+    <div id="reviewRows" aria-live="polite" aria-busy="true"><p class="empty-msg">正在查找资料…</p></div>
+    <div id="pages" hidden><button class="rc subtle" id="prev">上一页</button><span id="pageNumber"></span><button class="rc subtle" id="next">下一页</button></div>
+  </section>
+  <p class="library-foot">资料由同学上传，下载前请核对文件来源。请勿上传含个人信息或未经授权的内容。</p>
+</main>
+<dialog id="uploadDialog" aria-labelledby="uploadTitle" class="review-dialog">
+  <form id="uploadForm">
+    <div class="form-heading"><h2 id="uploadTitle">上传资料</h2><button type="button" aria-label="关闭" id="closeUpload">×</button></div>
+    <p class="destination">发布到 <strong>{{courseName}}</strong> · 所有人可下载</p>
+    <fieldset id="uploadFields">
+      <label class="drop" id="drop">
+        <input id="file" type="file" name="file" aria-label="选择资料文件" accept=".pdf,.docx,.pptx,.xlsx,.png,.jpg,.jpeg,.webp,.txt,.md,.sql">
+        <svg class="ri" aria-hidden="true"><use href="#i-up"/></svg><b id="fileName">点击选择或拖入文件</b>
+        <span id="fileDetails">每份最多 50 MB</span>
+      </label>
+      <div class="formats">PDF、PPTX、DOCX、XLSX、JPG、PNG、WebP、TXT、MD、SQL</div>
+      <label>资料标题<input name="title" id="uploadName" maxlength="80" placeholder="选择文件后自动填写，可修改" required></label>
+      <label>资料分类<select id="uploadCategory" name="category"><option value="notes">笔记</option><option value="slides">课件</option><option value="exercises">习题</option><option value="other">其他</option></select></label>
+      <label>补充说明 <small>选填</small><textarea name="description" rows="3" maxlength="300" placeholder="涵盖哪些章节？有答案或解析吗？"></textarea></label>
+    </fieldset>
+    <p id="uploadError" role="alert"></p>
+    <progress id="uploadProgress" max="100" value="0" hidden></progress>
+    <div class="form-actions"><button class="rc subtle" type="button" id="cancelUpload">取消</button><button class="rc primary" type="submit" id="submitUpload">确认上传</button></div>
+  </form>
+</dialog>
+<dialog id="withdrawDialog" aria-labelledby="withdrawTitle" class="review-dialog">
+  <h2 id="withdrawTitle">撤回这份资料？</h2>
+  <p id="withdrawName"></p><p>撤回后文件将被删除，原下载链接也会失效。</p>
+  <div class="form-actions"><button class="rc subtle" id="cancelWithdraw">取消</button><button class="rc danger" id="withdraw">确认撤回</button></div>
+</dialog>
+<div id="notice" role="status" hidden></div>
+<dialog id="accountDialog" class="account-dialog" aria-labelledby="accountTitle"><button id="accountClose" class="account-close" aria-label="关闭账号窗口">×</button><p class="account-kicker">SUISHOUJI / YOUR ACCOUNT</p><h2 id="accountTitle">让每一条分享，都有来处。</h2><p class="account-description">浏览无需登录，发布和评论需要账号。</p><div id="accountSignedOut"><div class="account-tabs"><button id="accountLoginTab" aria-pressed="true">登录</button><button id="accountRegisterTab" aria-pressed="false">注册</button></div><form id="accountForm"><label for="accountUsername">用户名</label><input id="accountUsername" autocomplete="username" required minlength="3" maxlength="20" pattern="[a-zA-Z0-9_]{3,20}" placeholder="3–20 位字母、数字或下划线"><label for="accountPassword">密码</label><input id="accountPassword" type="password" autocomplete="current-password" required minlength="6" maxlength="128" placeholder="输入密码"><div id="accountConfirmWrap" hidden><label for="accountConfirm">再次输入密码</label><input id="accountConfirm" type="password" autocomplete="new-password" maxlength="12"><label class="account-consent"><input id="accountAccept" type="checkbox"><span>我了解：内容会关联固定账号；站点记录注册 IP 和近30天登录记录，仅供站主管理与处理违规使用。</span></label><p class="account-footnote">不绑定邮箱，不支持邮箱找回，请妥善保存密码。通过邀请注册时，会记录邀请来源与互动阶段；邀请效果页面仅展示汇总。站点会汇总访问入口及注册后的游戏、社区参与情况。</p></div><p class="account-error" id="accountError" role="alert"></p><button id="accountSubmit" class="account-primary" type="submit">登录 →</button></form></div><div id="accountSignedIn" hidden><p id="accountIdentity" class="account-identity"></p><p><a class="account-primary" href="/space">进入我的空间 →</a></p><p><a href="/friends">看看朋友的近况 →</a></p><p class="account-description">分享使用这个账号名，不能填写他人的账号。</p><form id="accountPasswordForm"><label for="accountCurrentPassword">当前密码</label><input id="accountCurrentPassword" type="password" autocomplete="current-password" required minlength="6" maxlength="128"><label for="accountNewPassword">新密码</label><input id="accountNewPassword" type="password" autocomplete="new-password" required minlength="6" maxlength="12" placeholder="6–12 位新密码"><p id="accountPasswordError" class="account-error" role="alert"></p><button class="account-primary" type="submit">修改密码</button></form><button id="accountLogout" class="account-logout">退出登录</button></div></dialog>
+<dialog id="appearanceDialog" class="appearance-dialog" aria-labelledby="appearanceTitle" aria-describedby="appearanceDescription">
+  <div class="appearance-heading"><div><p class="appearance-kicker">MAKE IT YOUR MOMENT</p><h2 id="appearanceTitle">换一种心情，看世界</h2></div><button class="appearance-close" data-appearance-close aria-label="关闭主题设置">×</button></div>
+  <p id="appearanceDescription" class="appearance-description">选择喜欢的视觉主题。手动选择后将固定显示，随时可以开启自动变化。</p>
+  <div class="appearance-choices" role="group" aria-label="选择视觉主题">
+
+    <button class="appearance-choice" data-appearance-choice="paper" aria-pressed="true"><span class="appearance-preview" style="--swatch:#f0ede3;--swatch-pill:#8caa85" aria-hidden="true"><i></i><i></i></span><strong>晴日纸白</strong></button>
+    <button class="appearance-choice" data-appearance-choice="mint" aria-pressed="false"><span class="appearance-preview" style="--swatch:#e5f4ec;--swatch-pill:#cce2d5" aria-hidden="true"><i></i><i></i></span><strong>薄荷清晨</strong></button>
+    <button class="appearance-choice" data-appearance-choice="sky" aria-pressed="false"><span class="appearance-preview" style="--swatch:#e8f2fb;--swatch-pill:#cddfea" aria-hidden="true"><i></i><i></i></span><strong>晴空浅蓝</strong></button>
+    <button class="appearance-choice" data-appearance-choice="rose" aria-pressed="false"><span class="appearance-preview" style="--swatch:#f9eaf0;--swatch-pill:#ebd1dc" aria-hidden="true"><i></i><i></i></span><strong>樱花浅粉</strong></button>
+    <button class="appearance-choice" data-appearance-choice="sand" aria-pressed="false"><span class="appearance-preview" style="--swatch:#f7eedf;--swatch-pill:#e6d6bd" aria-hidden="true"><i></i><i></i></span><strong>奶杏暖阳</strong></button>
+    <button class="appearance-choice" data-appearance-choice="night" aria-pressed="false"><span class="appearance-preview" style="--swatch:#101e26;--swatch-pill:#7faaa4" aria-hidden="true"><i></i><i></i></span><strong>静谧夜色</strong></button>
+    <button class="appearance-choice" data-appearance-choice="forest" aria-pressed="false"><span class="appearance-preview" style="--swatch:#142e27;--swatch-pill:#b1c98a" aria-hidden="true"><i></i><i></i></span><strong>林间微光</strong></button>
+    <button class="appearance-choice" data-appearance-choice="sunset" aria-pressed="false"><span class="appearance-preview" style="--swatch:#3c252d;--swatch-pill:#d9a580" aria-hidden="true"><i></i><i></i></span><strong>暖橙日落</strong></button>
+  </div>
+  <div class="appearance-options"><label class="appearance-option"><span>首页省流模式<small>少加载弹幕头像、背景和未浏览图片，点开帖子仍可看原图</small></span><input id="appearanceLightweight" type="checkbox"></label>
+    <label class="appearance-option"><span>自动切换主题<small>按顺序轮换全部风格，关闭后固定当前主题</small></span><input id="appearanceAutomatic" type="checkbox"></label>
+    <label class="appearance-interval" for="appearanceInterval">切换间隔<select id="appearanceInterval" aria-label="切换间隔" disabled><option value="30">30 秒</option><option value="60" selected>1 分钟</option><option value="300">5 分钟</option></select></label>
+    <label class="appearance-option"><span>背景图片轮播<small>每 12 秒更换一张帖子配图，关闭后固定当前图片</small></span><input id="appearanceSlideshow" type="checkbox"></label>
+  </div>
+  <p class="appearance-state" id="appearanceState" role="status"></p><p class="appearance-saved" id="appearanceSaved">选择会自动保存在当前浏览器</p>
+</dialog>
+<script src="/interface-icons.js"></script>
+<script src="/user-auth.js"></script>
+<script src="/review.js"></script>
+</body>
+</html>

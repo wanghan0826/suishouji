@@ -1,0 +1,86 @@
+/* The wall measures .wall-intro to place its moving posts below these links. */
+.review-entry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 16px;
+  color: var(--text);
+  background: var(--surface);
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.4;
+  pointer-events: auto;
+}
+.review-entry strong,
+.review-entry a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.review-entry strong { margin-right: 8px; white-space: nowrap; }
+.review-entry a {
+  min-height: 44px;
+  padding: 6px 13px;
+  border-radius: 24px;
+  background: var(--pr-soft);
+  color: var(--pr-accent);
+  font-weight: 650;
+  text-decoration: none;
+}
+.review-entry a::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+.review-entry a:is(:hover,:focus-visible) {
+  color: var(--surface);
+  background: var(--pr-accent);
+}
+.plaza-main .review-entry {
+  width: 100%;
+  margin-block: 0 16px;
+  box-shadow: var(--pr-depth);
+}
+.plaza-main .review-entry a { flex: 1 1 auto; }
+#wall .wall-intro { flex-wrap: wrap; }
+#wall .review-entry {
+  margin-left: auto;
+  border-radius: 30px;
+  color: var(--wall-text);
+  background: var(--wall-pill);
+  box-shadow: inset 0 0 0 1px var(--wall-border);
+  backdrop-filter: blur(12px);
+}
+#wall .review-entry strong { color: #ffe9bb; }
+#wall .review-entry a { color: var(--wall-text); background: #ffffff17; }
+#wall .review-entry a:is(:hover,:focus-visible) {
+  color: var(--wall-accent-text);
+  background: var(--wall-accent);
+}
+.has-open-post #wall .review-entry { display: none; }
+@media (max-width: 1024px) {
+  #wall .review-entry { margin-left: 0; }
+  .wall-list-mode #wall .review-entry { visibility: hidden; }
+}
+
+@media (max-width: 760px) {
+  #wall .review-entry { margin: 8px 0 0; }
+  .review-entry {
+    width: fit-content;
+    max-width: 100%;
+    gap: 4px;
+    padding: 3px 4px 3px 12px;
+    font-size: 13px;
+  }
+  .review-entry strong { margin-right: 4px; gap: 4px; }
+  .review-entry a { padding-inline: 10px; gap: 4px; }
+}
+@media (max-width: 370px) {
+  .review-entry { padding-left: 9px; }
+  .review-entry strong svg { display: none; }
+  .review-entry a { padding-inline: 7px; }
+}

@@ -11,6 +11,7 @@ import {createDrawingGame} from './scripts/draw-game.mjs';
 import {createMahjongGame} from './scripts/mahjong-game.mjs';
 import {createLandlordGame} from './scripts/landlord-game.mjs';
 import {createGameFeedback} from './scripts/game-feedback.mjs';
+import {createReviews} from './scripts/reviews.mjs';
 import {createGrowthTracking} from './scripts/growth-metrics.mjs';
 import {createXiaoji} from './scripts/xiaoji.mjs';
 import {createFriendFeed} from './scripts/friend-feed.mjs';
@@ -384,6 +385,7 @@ const drawGame=createDrawingGame({db,users,usage});
 const mahjongGame=createMahjongGame({db,users,usage});
 const landlordGame=createLandlordGame({db,users,usage});
 const gameFeedback=createGameFeedback({db,users});
+const reviews=await createReviews({db,users,dataDir:DATA,limited});
 const postHearts=createPostHearts({db,users});
 const socialInbox=createSocialInbox({db,users});
 const analytics=createAnalytics({db,origin:SITE_ORIGIN,localHttp});
@@ -411,6 +413,20 @@ async function handler(req, res) {
   if (postHearts.handle(req,res)) return;
   if (admin.handlePublic(req, res)) return;
   const url = new URL(req.url, 'http://x');
+  if (await reviews.handle(req,res,url)) return;
+  if (/^\/review\/(security|database)\/?$/.test(url.pathname) && ['GET','HEAD'].includes(req.method)) {
+    const course = url.pathname.split('/')[2];
+    const name = course==='security' ? '计算机安全导论' : '数据库系统';
+    const html = (await readFile(path.join(PUBLIC,'review.html'),'utf8'))
+      .replaceAll('{{course}}',course).replaceAll('{{courseName}}',name)
+      .replace('{{'+course+'Current}}','aria-current="page"').replace(/{{\w+Current}}/g,'');
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache',
+      'Content-Length':Buffer.byteLength(html),'X-Frame-Options':'SAMEORIGIN'});
+    return res.end(req.method==='HEAD'?undefined:html);
+  }
+  if (['/review','/review/','/review.html'].includes(url.pathname)) {
+    res.writeHead(302,{Location:'/review/security'});return res.end();
+  }
   // Attribute real public page entries, excluding missing/archived posts and lab frames.
   if(!/^\/post\//.test(url.pathname)||db.prepare("SELECT 1 FROM posts p WHERE p.id=? AND NOT EXISTS(SELECT 1 FROM admin_archive a WHERE a.kind='post' AND a.item_id=p.id)").get(Number(url.pathname.split('/')[2])||0))growth.capture(req,res,url);
   if(['/mobile-lab','/mobile-lab/'].includes(url.pathname)&&['GET','HEAD'].includes(req.method))return serveFile(res,path.join(PUBLIC,'mobile-lab.html'));

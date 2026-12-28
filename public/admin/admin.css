@@ -199,3 +199,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 
 @media(min-width:961px){#gameRanks{max-height:212px;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#b6b9df #eef1f8}.rank-line{scroll-snap-align:start}}
+
+#reviewList h3{margin:0;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+#reviewList .content-meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+#reviewList .content-actions button{min-height:36px;padding:7px 14px;font-size:13px}
+#reviewList .content-item{align-items:center}
+#confirmText{overflow-wrap:anywhere}

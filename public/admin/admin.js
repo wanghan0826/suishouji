@@ -2,14 +2,14 @@
   'use strict';
   const $=id=>document.getElementById(id),local=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
   const themes={mood:'心情',daily:'日常',scene:'风景',food:'美食',vent:'吐槽',secret:'树洞',game:'游戏',campus:'校园',life:'生活',music:'音乐',travel:'旅行',tech:'科技'};
-  const titles={feedback:['GAME IDEAS','游戏建议'],growth:['USER GROWTH','用户增长'],users:['ACCOUNT MANAGEMENT','账号管理'],overview:['SITE OVERVIEW','数据概览'],posts:['POST MANAGEMENT','帖子管理'],comments:['COMMENT MANAGEMENT','评论管理'],topics:['DAILY TOPICS','每日话题']};
+  const titles={reviews:['COURSE MATERIALS','复习资料'],feedback:['GAME IDEAS','游戏建议'],growth:['USER GROWTH','用户增长'],users:['ACCOUNT MANAGEMENT','账号管理'],overview:['SITE OVERVIEW','数据概览'],posts:['POST MANAGEMENT','帖子管理'],comments:['COMMENT MANAGEMENT','评论管理'],topics:['DAILY TOPICS','每日话题']};
   let csrf='',view='overview',page=1,totalPages=1,requestId=0,toastTimer;
   const fmt=value=>new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
   const node=(tag,className,text)=>{const e=document.createElement(tag);if(className)e.className=className;if(text!==undefined)e.textContent=String(text);return e;};
   const toast=text=>{clearTimeout(toastTimer);$('toast').textContent=text;$('toast').classList.add('show');toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3000);};
   let likesRevision=0,likesPost=null,likesBefore=null,likesBusy=false;
   function clearLikes(){likesRevision++;likesPost=null;likesBefore=null;likesBusy=false;for(const id of ['adminLikesList','adminLikesCount','adminLikesLegacy','adminLikesStatus'])$(id).replaceChildren();}
-  function showLogin(){resetOverview();$('assistantKey').value='';clearLikes();if($('adminLikesDialog').open)$('adminLikesDialog').close();csrf='';requestId++;resetFeedbackEditor();$('adminFeedbackList').replaceChildren();$('feedbackNotice').textContent='查看游戏建议 →';$('growthData').hidden=true;$('growthStatus').textContent='';$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('password').value='';}
+  function showLogin(){resetOverview();$('reviewList').replaceChildren();$('reviewTotal').textContent='';$('reviewPage').textContent='';$('assistantKey').value='';clearLikes();if($('adminLikesDialog').open)$('adminLikesDialog').close();csrf='';requestId++;resetFeedbackEditor();$('adminFeedbackList').replaceChildren();$('feedbackNotice').textContent='查看游戏建议 →';$('growthData').hidden=true;$('growthStatus').textContent='';$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('password').value='';}
   function openLikes(id){clearLikes();likesPost=id;$('adminLikesTitle').textContent='帖子 #'+id+' · 点赞名单';$('adminLikesMore').hidden=true;if(!$('adminLikesDialog').open)$('adminLikesDialog').showModal();loadLikes();}
   async function loadLikes(){if(likesBusy||!likesPost||!csrf)return;likesBusy=true;const version=likesRevision,account=csrf,id=likesPost,before=likesBefore;$('adminLikesMore').disabled=true;$('adminLikesStatus').textContent='正在加载…';
     try{const data=await api('posts/'+id+'/likes'+(before?'?before='+before:''));if(version!==likesRevision||account!==csrf||!$('adminLikesDialog').open)return;$('adminLikesCount').textContent=data.accountHearts+' 位用户点赞';$('adminLikesLegacy').textContent=data.legacyHearts?'另有 '+data.legacyHearts+' 次历史点赞未记录账号，无法展示名单。':'';for(const item of data.items){const a=node('a','','@'+item.username);a.href='/u/'+encodeURIComponent(item.username);a.target='_blank';a.rel='noopener';$('adminLikesList').append(a);}likesBefore=data.nextBefore;$('adminLikesMore').hidden=!likesBefore;$('adminLikesMore').textContent='加载更多';$('adminLikesStatus').textContent=data.accountHearts?'':'还没有账号点赞。';}
@@ -222,7 +222,7 @@
     $('todayDate').textContent=data.topic.date;$('todayTopic').textContent=data.topic.topic;$('archiveCount').textContent='回收站：'+data.archived+' 项';
     $('recentPosts').replaceChildren(...(data.recent.length?data.recent.map(recentItem):[node('p','empty-state','还没有分享')]));
     loadTraffic();loadSpaceModeration();loadInvitations();loadSocialMetrics();
-    const actions={game_feedback:'处理游戏建议',login:'登录管理端',logout:'退出管理端',archive:'移入回收站',restore:'恢复内容',topic_set:'设置每日话题',topic_auto:'恢复自动话题'};
+    const actions={review_archive:'下架复习资料',review_restore:'恢复复习资料',game_feedback:'处理游戏建议',login:'登录管理端',logout:'退出管理端',archive:'移入回收站',restore:'恢复内容',topic_set:'设置每日话题',topic_auto:'恢复自动话题'};
     $('auditList').replaceChildren(...(data.audit.length?data.audit.map(a=>{const row=node('div','audit-row');row.append(node('span','',(actions[a.action]||a.action)+(a.target==='session'?'':' · '+a.target)),node('time','',fmt(a.created_at)));return row;}):[node('p','empty-state','还没有管理操作')]));
     await dashboard;
   }
@@ -327,6 +327,49 @@
       $('postDialog').showModal();
     }catch(e){showError(e.message);}
   }
+  function reviewItem(item){
+    const row=node('article','content-item'),copy=node('div','content-copy'),meta=node('div','content-meta');
+    const course=item.course==='security'?'计算机安全导论':'数据库系统';
+    const restore=!!item.hidden,verb=restore?'恢复':'下架';
+    meta.append(node('span','tiny-tag',course),node('span','','@'+item.username),
+      node('time','',fmt(item.created_at)),node('span','','#'+item.id));
+    if(restore)meta.append(node('span','archived-label','已下架'));
+    if(item.disabled)meta.append(node('span','archived-label','上传者已封禁'));
+    if(!restore&&!item.disabled)meta.append(node('span','','展示中'));
+    copy.append(meta,node('h3','',item.title));
+    const controls=node('div','content-actions'),button=node('button',restore?'restore-button':'danger-button',verb);
+    button.setAttribute('aria-label',verb+'资料 #'+item.id+' '+item.title);
+    button.onclick=async()=>{
+      const info=restore
+        ?(item.disabled?'上传者已封禁，解封后资料才会重新公开。':'恢复后，访客可以查看和下载这份资料。')
+        :'资料将从课程列表中隐藏，原下载链接也将停用。文件会保留。';
+      if(!await confirmAction(verb+'这份资料？','《'+item.title+'》由 @'+item.username+' 上传。'+info))return;
+      button.disabled=true;
+      try{
+        await api('reviews/'+item.id+'/'+(restore?'restore':'archive'),{method:'POST',body:{}});
+        toast('资料已'+verb);
+        if(view==='reviews')await load();
+      }catch(e){showError(e.message);}finally{button.disabled=false;}
+    };
+    controls.append(button);row.append(copy,controls);return row;
+  }
+  async function loadReviews(id){
+    $('reviewPrev').disabled=$('reviewNext').disabled=true;
+    $('reviewTotal').textContent='正在加载…';
+    $('reviewList').replaceChildren();
+    $('reviewPage').textContent='';
+    const query=new URLSearchParams({page:String(page),limit:'20',course:$('reviewCourse').value,state:$('reviewState').value});
+    let data;
+    try{data=await api('reviews?'+query);}catch(e){if(id===requestId)$('reviewTotal').textContent='加载失败';throw e;}
+    if(id!==requestId)return;
+    totalPages=Math.max(1,Math.ceil(data.total/data.limit));
+    if(page>totalPages){page=totalPages;return load();}
+    $('reviewTotal').textContent='共 '+data.total+' 份';
+    $('reviewPage').textContent=page+' / '+totalPages;
+    $('reviewPrev').disabled=page<=1;
+    $('reviewNext').disabled=page>=totalPages;
+    $('reviewList').replaceChildren(...(data.items.length?data.items.map(reviewItem):[node('p','empty-state','暂无符合条件的复习资料')]));
+  }
   async function loadUsers(id){
     const data=await api('users?'+new URLSearchParams({page:String(page),limit:'20',q:$('userSearch').value.trim()}));if(id!==requestId)return;
     totalPages=Math.max(1,Math.ceil(data.total/data.limit));$('userTotal').textContent='共 '+data.total+' 个账号';$('userPage').textContent=page+' / '+totalPages;$('userPrev').disabled=page<=1;$('userNext').disabled=page>=totalPages;
@@ -350,12 +393,15 @@
     }):[node('div','empty-state','暂未安排手动话题，系统正在自动轮换')]));
   }
   function showError(message){$('pageError').textContent=message;$('pageError').classList.remove('hidden');}
-  async function load(){const id=++requestId;$('pageError').classList.add('hidden');$('refreshButton').disabled=true;try{if(view==='overview')await loadOverview(id);else if(view==='growth')await loadGrowth(id);else if(view==='feedback')await loadFeedback(id);else if(view==='users')await loadUsers(id);else if(view==='topics')await loadTopics(id);else await loadContent(id);}catch(e){if(id===requestId)showError(e.message);}finally{if(id===requestId)$('refreshButton').disabled=false;}}
-  function navigate(next){if(!titles[next])return;view=next;window.scrollTo(0,0);page=1;document.querySelectorAll('[data-view]').forEach(b=>{const on=b.dataset.view===next;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});$('pageEyebrow').textContent=titles[next][0];$('pageTitle').textContent=titles[next][1];$('overviewView').classList.toggle('hidden',next!=='overview');$('growthView').classList.toggle('hidden',next!=='growth');$('feedbackView').classList.toggle('hidden',next!=='feedback');$('contentView').classList.toggle('hidden',!['posts','comments'].includes(next));$('topicsView').classList.toggle('hidden',next!=='topics');$('usersView').classList.toggle('hidden',next!=='users');$('themeFilter').classList.toggle('hidden',next!=='posts');$('listTitle').textContent=next==='comments'?'评论列表':'帖子列表';$('searchInput').value='';$('stateFilter').value='visible';$('themeFilter').value='';load();}
+  async function load(){const id=++requestId;$('pageError').classList.add('hidden');$('refreshButton').disabled=true;try{if(view==='overview')await loadOverview(id);else if(view==='growth')await loadGrowth(id);else if(view==='feedback')await loadFeedback(id);else if(view==='reviews')await loadReviews(id);else if(view==='users')await loadUsers(id);else if(view==='topics')await loadTopics(id);else await loadContent(id);}catch(e){if(id===requestId)showError(e.message);}finally{if(id===requestId)$('refreshButton').disabled=false;}}
+  function navigate(next){if(!titles[next])return;view=next;window.scrollTo(0,0);page=1;document.querySelectorAll('[data-view]').forEach(b=>{const on=b.dataset.view===next;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});$('pageEyebrow').textContent=titles[next][0];$('pageTitle').textContent=titles[next][1];$('overviewView').classList.toggle('hidden',next!=='overview');$('growthView').classList.toggle('hidden',next!=='growth');$('feedbackView').classList.toggle('hidden',next!=='feedback');$('contentView').classList.toggle('hidden',!['posts','comments'].includes(next));$('topicsView').classList.toggle('hidden',next!=='topics');$('usersView').classList.toggle('hidden',next!=='users');$('reviewsView').classList.toggle('hidden',next!=='reviews');$('themeFilter').classList.toggle('hidden',next!=='posts');$('listTitle').textContent=next==='comments'?'评论列表':'帖子列表';$('searchInput').value='';$('stateFilter').value='visible';$('themeFilter').value='';load();}
   function enter(data){csrf=data.csrf;$('accountName').textContent=data.username;$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('previewBadge').classList.toggle('hidden',!local);$('password').value='';navigate('overview');}
   function updateChars(){$('topicCharCount').textContent=$('topicInput').value.length+' / 80';}
   for(const [value,label] of Object.entries(themes)){const option=node('option','',label);option.value=value;$('themeFilter').append(option);}
   document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigate(b.dataset.view));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{if(b.id==='feedbackNotice')$('adminFeedbackFilter').value='new';if(b.dataset.goto==='growth')$('growthPeriod').value=String(rankDays===30?30:7);navigate(b.dataset.goto);});
+  $('reviewCourse').onchange=$('reviewState').onchange=()=>{page=1;load();};
+  $('reviewPrev').onclick=()=>{if(page>1){page--;load();window.scrollTo(0,0);}};
+  $('reviewNext').onclick=()=>{if(page<totalPages){page++;load();window.scrollTo(0,0);}};
   $('userFilterForm').onsubmit=e=>{e.preventDefault();page=1;load();};$('userPrev').onclick=()=>{if(page>1){page--;load();}};$('userNext').onclick=()=>{if(page<totalPages){page++;load();}};
   $('refreshButton').onclick=load;$('postDialog').querySelector('.dialog-close').onclick=()=>$('postDialog').close();
   $('filterForm').onsubmit=e=>{e.preventDefault();page=1;load();};$('resetFilter').onclick=()=>{$('searchInput').value='';$('stateFilter').value='visible';$('themeFilter').value='';page=1;load();};
