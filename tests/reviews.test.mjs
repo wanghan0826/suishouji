@@ -2,11 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
+import {randomUUID} from 'node:crypto';
 import fs from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
+
+const chunkSize = 768 * 1024;
 
 async function fixture(t) {
   const probe = net.createServer();
@@ -35,8 +38,7 @@ async function fixture(t) {
     await fs.rm(data, {recursive: true, force: true, maxRetries: 3});
   });
 
-  function request(route, {session, method = 'GET', body} = {}) {
-    const headers = {};
+  function request(route, {session, method = 'GET', body, headers = {}} = {}) {
     if (method !== 'GET') headers.Origin = origin;
     if (session) {
       headers.Cookie = session.cookie;
@@ -81,11 +83,19 @@ async function fixture(t) {
     return result;
   }
 
-  function submit(session, record) {
+  function submit(session, record, headers) {
     const form = new FormData();
     for (const field of ['course', 'title', 'description', 'category']) form.set(field, record[field]);
-    if (record.filename) form.set('file', new Blob([record.text], {type: 'text/plain'}), record.filename);
-    return request('/api/reviews', {method: 'POST', session, body: form});
+    if (record.filename) form.set('file', new Blob([record.text], {type: record.type || 'text/plain'}), record.filename);
+    return request('/api/reviews', {method: 'POST', session, body: form, headers});
+  }
+
+  function chunk(session, record, id, start, total = record.text.length) {
+    const part = record.text.subarray(start, start + chunkSize);
+    return submit(session, {...record, text: part}, {
+      'X-Review-Id': id,
+      'Content-Range': 'bytes ' + start + '-' + (start + part.length - 1) + '/' + total
+    });
   }
 
   async function upload(session, record) {
@@ -105,7 +115,7 @@ async function fixture(t) {
     return item.id;
   }
 
-  return {request, auth, list, submit, upload};
+  return {request, auth, list, submit, upload, chunk};
 }
 
 const notes = {
@@ -208,4 +218,72 @@ test('course lists paginate, filter by current author and order by download coun
   await (await request(url)).arrayBuffer();
   assert.equal((await list('security',{sort:'downloads'})).items[0].id,oldest);
   assert.equal((await request('/api/reviews?course=security&page=-1')).status,400);
+});
+
+test('multipart review chunks are private until the owner completes a byte-exact upload in order', async t => {
+  const {request, auth, list, chunk} = await fixture(t);
+  const owner = await auth('chunk_author');
+  const other = await auth('chunk_peer');
+  const id = randomUUID();
+  // Both boundaries fall inside UTF-8 characters. Each part is binary, even for a .txt file.
+  const bytes = Buffer.from('1' + '资'.repeat(chunkSize / 3) + '料'.repeat(chunkSize / 3) + '整理完毕。\n');
+  const record = {...notes, filename: '期末复习资料汇总.txt', text: bytes};
+  const send = (session, index) => chunk(session, record, id, index * chunkSize);
+
+  assert.equal((await send(undefined, 0)).status, 401);
+  assert.equal((await send({...owner, csrf: 'invalid'}, 0)).status, 403);
+  const first = await send(owner, 0);
+  assert.equal(first.status, 202);
+  assert.equal((await first.json()).received, chunkSize);
+  assert.equal((await list(record.course)).total, 0);
+
+  assert.equal((await send(undefined, 1)).status, 401);
+  assert.equal((await send({...owner, csrf: 'invalid'}, 1)).status, 403);
+  assert.ok([400, 403, 404, 409].includes((await send(other, 1)).status), 'another account cannot append');
+  assert.ok([400, 409, 416].includes((await send(owner, 2)).status), 'the final chunk cannot skip a missing chunk');
+  assert.equal((await chunk(owner, {...record, course: 'database'}, id, chunkSize)).status, 409);
+  assert.equal((await chunk(owner, record, randomUUID(), chunkSize)).status, 409);
+  assert.equal((await list('database')).total, 0);
+  assert.equal((await list(record.course)).total, 0);
+
+  const second = await send(owner, 1);
+  assert.equal(second.status, 202);
+  assert.equal((await second.json()).received, 2 * chunkSize);
+  assert.equal((await list(record.course)).total, 0);
+  const final = await send(owner, 2);
+  assert.equal(final.status, 201);
+  const {item} = await final.json();
+  assert.equal(item.size, bytes.length);
+  assert.equal(item.author, owner.username);
+  for (const key of ['filename', 'course', 'category', 'title', 'description']) assert.equal(item[key], record[key]);
+  assert.deepEqual((await list(record.course)).items.map(row => row.id), [item.id]);
+  const file = await request('/api/reviews/' + item.id + '/download');
+  assert.equal(file.status, 200);
+  assert.ok(file.headers.get('content-disposition').includes(encodeURIComponent(record.filename)));
+  assert.ok(bytes.equals(Buffer.from(await file.arrayBuffer())), 'download must match every uploaded byte');
+});
+
+test('chunked uploads enforce the total size limit and reject unauthorized HTML before publication', async t => {
+  const {auth, chunk, list} = await fixture(t);
+  const user = await auth('chunk_editor');
+  const large = {...notes, text: Buffer.alloc(chunkSize, 65)};
+  const overLimit = await chunk(user, large, randomUUID(), 0, 50 * 1024 * 1024 + 1);
+  assert.equal(overLimit.status, 413);
+
+  const short = {...large, text: large.text.subarray(1)};
+  assert.equal((await chunk(user, short, randomUUID(), 0, 2 * chunkSize)).status, 400);
+
+  // An unapproved HTML file stays unsupported even if it shares the approved workbook's name.
+  const html = Buffer.from('<!doctype html><html><body>' + '复习'.repeat(chunkSize / 4) + '</body></html>');
+  for (const filename of ['自制页面.html', '计算机安全导论-离线刷题.html', '网页内容.txt']) {
+    const id = randomUUID();
+    const record = {...notes, filename, text: html, type: filename.endsWith('.html') ? 'text/html' : 'text/plain'};
+    let response = await chunk(user, record, id, 0);
+    if (response.status === 202) {
+      assert.equal((await response.json()).received, chunkSize);
+      response = await chunk(user, record, id, chunkSize);
+    }
+    assert.ok([400, 403, 415, 422].includes(response.status), filename + ' returned ' + response.status);
+  }
+  assert.equal((await list(notes.course)).total, 0);
 });

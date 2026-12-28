@@ -2,6 +2,14 @@ import { mkdir, writeFile, unlink, statfs, open } from 'node:fs/promises';
 import { randomUUID, createHash } from 'node:crypto';
 import path from 'node:path';
 import { MAX_REVIEW_BYTES, validateReviewFile } from './review-files.mjs';
+import { PART_SIZE, partRange, createReviewParts } from './review-parts.mjs';
+
+// One reviewed offline workbook, served only as a forced download. General
+// user uploads of active HTML remain forbidden, including other file versions.
+const workbook = {
+  filename:'计算机安全导论-离线刷题.html',
+  sha256:'990dada2a0805933c098011a32904d4891a2748e78c57ef493ddbef52b4174f8'
+};
 
 const courses = ['security','database'];
 const categories = ['notes','slides','exercises','other'];
@@ -20,11 +28,11 @@ function clean(value, max, name, required = false) {
   }
   return text;
 }
-async function uploadData(req) {
+async function uploadData(req,limit) {
   const type = req.headers['content-type'] || '';
   const boundary = /^multipart\/form-data;\s*boundary=(?:"([-\w'+.,/:=?() ]{1,70})"|([-\w'+.,/:=?()]{1,70}))\s*$/i.exec(type);
   if (!boundary) throw fail(415,'请通过上传表单提交文件');
-  const max = MAX_REVIEW_BYTES + 32768;
+  const max = limit + 32768;
   const tooBig = () => fail(413,'每份资料不能超过 50 MB');
   if (Number(req.headers['content-length']) > max) throw tooBig();
   const chunks = [];
@@ -46,16 +54,22 @@ async function uploadData(req) {
   catch { throw fail(400,'表单不完整，请重新选择文件'); }
   const file = form.get('file');
   if (!file || typeof file==='string' || !file.name || form.getAll('file').length !== 1) throw fail(400,'请选择一份文件');
-  if (file.size > MAX_REVIEW_BYTES) throw tooBig();
+  if (file.size > limit) throw tooBig();
+  if (file.name.length>240) throw fail(400,'文件名过长，请缩短后上传');
   const course = checkChoice(form.get('course'), courses, '课程');
   const category = checkChoice(form.get('category'), categories, '分类');
   const title = clean(form.get('title'), 80, '资料标题', true);
   const description = clean(form.get('description') ?? '', 300, '资料说明');
   const bytes = Buffer.from(await file.arrayBuffer());
-  let format;
-  try { format = validateReviewFile(file.name, bytes); }
+  return {course,category,title,description,bytes,filename:file.name};
+}
+function checkedFormat(user,data,digest) {
+  if (user.username==='sj_review' && data.course==='security' && data.category==='exercises'
+      && data.filename===workbook.filename && digest===workbook.sha256) {
+    return {filename:workbook.filename,ext:'html'};
+  }
+  try { return validateReviewFile(data.filename, data.bytes); }
   catch (err) { throw fail(400, err.message); }
-  return {course,category,title,description,bytes,...format};
 }
 
 const visible = 'r.hidden=0 AND u.disabled=0';
@@ -101,14 +115,24 @@ export async function createReviews({db,users,dataDir,limited}) {
     'CREATE INDEX IF NOT EXISTS review_course ON review_materials(course,hidden,id);'+
     'CREATE INDEX IF NOT EXISTS review_user_time ON review_materials(user_id,created_at);');
   const pending = new Set();
+  const receivePart=await createReviewParts(dir);
   async function upload(req, user) {
     if (pending.size>=2 || pending.has(user.id)) throw fail(429,'当前正在上传资料，请稍后重试');
-    if (limited('review:'+user.id, 20, 600000) || limited('review-ip:'+users.ip(req), 90, 600000)) throw fail(429,'上传次数过多，请稍后重试');
+    const part=partRange(req);
+    if (!part?.start && (limited('review:'+user.id, 20, 600000) || limited('review-ip:'+users.ip(req), 90, 600000))) throw fail(429,'上传次数过多，请稍后重试');
+    if (part && limited('review-parts:'+user.id, 180, 60000)) throw fail(429,'上传操作过于频繁，请稍后重试');
     pending.add(user.id);
     try {
-      const data = await uploadData(req);
-      const {course,category,title,description,filename,ext,bytes} = data;
+      const data = await uploadData(req,part ? PART_SIZE : MAX_REVIEW_BYTES);
+      if (part) {
+        users.requireUser(req);
+        const result = await receivePart(user.id,part,data);
+        if (result.received) return result;
+        data.bytes=result.bytes;
+      }
+      const {course,category,title,description,bytes} = data;
       const digest = createHash('sha256').update(bytes).digest('hex');
+      const {filename,ext} = checkedFormat(user,data,digest);
       if (db.prepare('SELECT 1 FROM review_materials WHERE course=? AND user_id=? AND digest=?').get(course,user.id,digest)) {
         throw fail(409,'你已经在本课程上传过这份文件');
       }
@@ -161,7 +185,10 @@ export async function createReviews({db,users,dataDir,limited}) {
     try {
       if (url.pathname===base) {
         if (req.method==='GET') return reply(200,listing(db,url,users.currentUser(req)));
-        if (req.method==='POST') return reply(201,{item:await upload(req,users.requireUser(req))});
+        if (req.method==='POST') {
+          const result=await upload(req,users.requireUser(req));
+          return result.received ? reply(202,result) : reply(201,{item:result});
+        }
         throw fail(405,'请求方式无效');
       }
       const match = /^\/api\/reviews\/([1-9]\d{0,14})(\/download)?$/.exec(url.pathname);

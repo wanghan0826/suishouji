@@ -187,24 +187,46 @@
     if(e.dataTransfer.files.length!==1){selectFile(null);$('uploadError').textContent='每次请选择一份资料';return;}
     selectFile(e.dataTransfer.files[0]);
   };
-  function sendFile(body) {
+  const chunkSize=768*1024;
+  async function sendFile(body) {
+    const file=body.get('file');
+    if (file.size<=chunkSize) return sendPart(body,null,0,file.size,file.size);
+    const id=crypto.randomUUID();
+    // Only replace the file after each acknowledgement, keeping the original metadata.
+    for (let start=0;start<file.size;start+=chunkSize) {
+      const end=Math.min(start+chunkSize,file.size);
+      body.set('file',file.slice(start,end,file.type),file.name);
+      if (!(await sendPart(body,id,start,end,file.size))) return false;
+    }
+    return true;
+  }
+  function sendPart(body,id,start,end,total) {
     return new Promise((resolve,reject)=>{
       const req=new XMLHttpRequest();
       req.open('POST','/api/reviews');
       req.setRequestHeader('X-SJ-CSRF',auth.csrf);
+      if (id) {
+        req.setRequestHeader('X-Review-Id',id);
+        req.setRequestHeader('Content-Range',`bytes ${start}-${end-1}/${total}`);
+      }
       req.responseType='json';
       req.timeout=300000;
       req.upload.onprogress=e=>{
-        if(!e.lengthComputable)return;
-        const pct=Math.round(100*e.loaded/e.total);
+        if(!e.lengthComputable || !e.total)return;
+        const sent=start+(end-start)*(e.loaded/e.total);
+        const pct=Math.floor(100*sent/total);
         $('uploadProgress').value=pct;
         $('submitUpload').textContent=pct===100?'正在保存…':('上传中 '+pct+'%');
       };
-      req.onerror=req.ontimeout=()=>reject(Error('网络异常，请检查网络后重试'));
+      req.onerror=req.ontimeout=req.onabort=()=>reject(Error('网络异常，请检查网络后重试'));
       req.onload=()=>{
         if(req.status===401) {resolve(false);return;}
-        if(req.status>=200 && req.status<300 && req.response?.item) resolve(true);
-        else reject(Error(req.response?.error || (req.status===413?'文件过大，请压缩后再试':'上传失败，请稍后重试')));
+        if (end<total) {
+          if (req.status===202 && req.response?.received===end) return resolve(true);
+        } else if ((id ? req.status===201 : req.status>=200 && req.status<300) && req.response?.item) {
+          return resolve(true);
+        }
+        reject(Error(req.response?.error || (req.status===413?'文件过大，请压缩后再试':'上传失败，请稍后重试')));
       };
       req.send(body);
     });
