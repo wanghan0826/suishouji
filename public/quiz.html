@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <title>{{courseName}} · 在线刷题 · 随手记</title>
+  <link rel="icon" href="/review-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/quiz.css">
   <script src="/quiz.js" defer></script>
 </head>
@@ -20,7 +21,7 @@
   <symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-4.5-2 2-2a4.6 4.6 0 1 1 6.5 6.5l-2 2m-3.5 3.5-2 2A4.6 4.6 0 0 1 5 12.5l2-2"/></symbol>
   <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
   <symbol id="pencil" viewBox="0 0 24 24"><path d="m4 15 11-11a2.9 2.9 0 0 1 4 4L8 19l-5 1zM13 6l4 4"/></symbol>
-  <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.5 5-4m4-6c1.5-1.5 2.5-2 4-2h3m-3-3 3 3-3 3"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.5 5-4m4-6c1.5-1.5 2.5-2 4-2h3m-3-3 3 3-3 3"/></symbol>
   <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
 </svg>
 <header><div class="top">
@@ -63,7 +64,7 @@
           <button data-filter="">全部</button><button data-filter="new">未标记</button>
           <button data-filter="flag">待重练</button><button data-filter="done">已掌握</button>
         </div>
-        <div class="row"><b id="resultCount"></b><button id="shuffle" aria-pressed="false"><svg><use href="#shuffle"/></svg><span>随机顺序</span></button></div>
+        <div class="row"><b id="resultCount"></b><button id="shuffle" aria-pressed="false"><svg><use href="#i-shuffle"/></svg><span>随机顺序</span></button></div>
         <div id="sheet" aria-label="题号列表"></div>
         <div class="footnote"><span class="mark-dot amber"></span>待重练<span class="mark-dot green"></span>已掌握</div>
       </section>
@@ -79,7 +80,7 @@
         <h2 id="questionTitle" tabindex="-1"></h2>
         <p id="stem" class="prose"></p>
         <div id="before"></div>
-        <div class="reference"><button id="viewSource"><svg><use href="#slide"/></svg>课件原页</button><span id="reference"></span></div>
+        <div class="reference"><button id="viewSource" title="查看课件原页，部分原页含答案"><svg><use href="#slide"/></svg>课件原页</button><span id="reference"></span></div>
         <details id="draft"><summary><svg><use href="#pencil"/></svg>写下我的答案<span>选填</span></summary>
           <textarea id="notes" rows="5" maxlength="4000" aria-label="我的答案" placeholder="写下思路或答案，再展开解析核对。"></textarea>
         </details>
@@ -106,7 +107,7 @@
   <button class="primary" id="apply">返回练习</button>
 </dialog>
 <dialog id="viewer" aria-labelledby="pictureTitle">
-  <div class="modalhead"><b id="pictureTitle"></b><button id="closeViewer" aria-label="关闭课件图"><svg><use href="#close"/></svg></button></div>
+  <div class="modalhead"><b id="pictureTitle"></b><button id="zoom" aria-pressed="false">放大</button><button id="closeViewer" aria-label="关闭课件图"><svg><use href="#close"/></svg></button></div>
   <div id="imageStage"><img id="picture" alt="课件原页"><p id="imageError" hidden>图片加载失败，请重新打开课件原页。</p></div>
   <div id="thumbnails"></div>
 </dialog>

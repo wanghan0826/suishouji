@@ -142,6 +142,9 @@ test('review pages and downloads are public, but uploads and deletion track the 
       assert.equal(quiz.status, 200);
       assert.match(quiz.headers.get('content-security-policy'), /script-src 'self'/);
       const rendered = await quiz.text();
+      const ids = Array.from(rendered.matchAll(/\bid="([^"]+)"/g), m => m[1]);
+      assert.equal(new Set(ids).size, ids.length, 'avoid duplicate quiz controls and icon ids');
+      assert.ok(ids.includes('shuffle'));
       assert.ok(rendered.includes('data-course="' + course + '"'));
       assert.ok(rendered.includes('href="' + route + '" aria-current="page"'));
       assert.ok(rendered.includes('href="/review/' + course + '"'));

@@ -51,6 +51,12 @@
   function view(keys, index = 0) {
     const stage = $('imageStage');
     const picture = $('picture');
+    function zoom(large) {
+      picture.classList.toggle('big', large);
+      press($('zoom'), large);
+      $('zoom').textContent = large ? '还原' : '放大';
+      stage.scrollTo(0, 0);
+    }
     function show(i) {
       const key = keys[i];
       $('pictureTitle').textContent = (key.startsWith('p-') ? '课件原页' : '课件图') +
@@ -58,9 +64,8 @@
       picture.alt = $('pictureTitle').textContent;
       $('imageError').hidden = true;
       picture.hidden = false;
-      picture.classList.remove('big');
+      zoom(false);
       picture.src = imageUrl(key);
-      stage.scrollTo(0, 0);
       Array.from($('thumbnails').children).forEach((button, n) => press(button, n === i));
     }
     $('thumbnails').replaceChildren(...keys.map((key, i) => {
@@ -70,7 +75,7 @@
     }));
     $('thumbnails').hidden = keys.length < 2;
     picture.onerror = () => { picture.hidden = true; $('imageError').hidden = false; };
-    picture.onclick = () => { picture.classList.toggle('big'); stage.scrollTo(0, 0); };
+    $('zoom').onclick = picture.onclick = () => zoom(!picture.classList.contains('big'));
     $('viewer').showModal();
     show(index);
   }
