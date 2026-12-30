@@ -30,10 +30,10 @@
 .review-page .primary {background:var(--pr-button);color:white}
 .review-page .danger {background:#c93345;color:white}
 .review-page .subtle {background:var(--surface2);color:var(--text)}
-.review-hero .primary {color:var(--hero-a);background:#fff;box-shadow:0 2px 6px #12234a12}
-.review-hero .subtle {background:#ffffff1c;color:white;box-shadow:inset 0 0 0 1px #ffffff59}
-.review-hero .subtle:hover {background:#fff4}
-.review-hero button:focus-visible {outline-color:white}
+.review-hero .primary {color:var(--hero-a);background:#fff;box-shadow:0 3px 9px #12234a24;font-weight:750}
+.review-hero .subtle {background:#10174660;color:white;box-shadow:inset 0 0 0 1px #ffffff59}
+.review-hero .subtle:hover {background:#1017466e}
+.review-hero .rc:focus-visible {outline-color:white}
 .review-list {background:var(--surface);margin-top:22px;border-radius:22px;padding:26px 32px;box-shadow:var(--pr-depth)}
 .list-top,.list-tools,.form-heading,.options,#categories,#pages {display:flex;align-items:center;justify-content:space-between;gap:12px}
 .list-top h2,.form-heading h2,.review-dialog h2 {font-size:21px;line-height:1.45;font-weight:750;scroll-margin-top:100px}
@@ -63,6 +63,7 @@
 .filetype[data-ext=pptx] {--ink:#e37629}
 .filetype[data-ext=docx] {--ink:#4a7bdf}
 .filetype[data-ext=xlsx] {--ink:#16a370}
+.filetype[data-ext=html] {--ink:var(--hero-a)}
 .filetype:is([data-ext=jpg],[data-ext=jpeg],[data-ext=webp],[data-ext=png]) {--ink:#9756dc}
 html:is([data-appearance=night],[data-appearance=forest],[data-appearance=sunset]) .filetype {color:color-mix(in srgb,var(--ink),white 42%)}
 .info {overflow-wrap:anywhere}
@@ -73,6 +74,7 @@ html:is([data-appearance=night],[data-appearance=forest],[data-appearance=sunset
 .file-meta,.library .author {color:var(--text2);font-size:13px;line-height:1.6;margin-top:3px}
 .file-actions .remove {padding-inline:8px;color:var(--text2);font-weight:500}
 .file-actions .remove:hover {color:#dd4951}
+.file-actions .primary {background:var(--hero-a);color:white}
 #pages {justify-content:center;gap:20px;padding:16px 0 4px;border-top:1px solid var(--pr-rule);font-size:14px;color:var(--text2)}
 .library-foot {text-align:center;color:var(--text2);font-size:13px;margin:20px auto;line-height:1.8}
 .review-dialog {width:min(480px,calc(100% - 28px));margin:auto;max-height:92dvh;overflow:auto;overscroll-behavior:contain;color:var(--text);background:var(--surface);box-shadow:0 15px 64px #0c143639;border:1px solid var(--border);border-radius:22px;padding:25px;font-size:14px}
@@ -109,10 +111,13 @@ html:is([data-appearance=night],[data-appearance=forest],[data-appearance=sunset
   .review-hero {border-radius:19px;min-height:0;padding:22px}
   .review-hero h1 {font-size:clamp(21px,5.9vw,30px);margin:8px 0}
   .eyebrow {font-size:11px}
-  .review-hero p {font-size:13px;max-width:59%}
-  .course-art {right:-3%;width:45%;top:0;height:80%}
-  .hero-actions {margin-top:18px}
+  .review-hero p {font-size:13px;max-width:61%}
+  .review-hero p span {display:inline-block}
+  .course-art {right:-3%;width:45%;top:0;height:calc(100% - 70px)}
+  .course-copy {width:100%}
+  .hero-actions {margin-top:18px;gap:8px}
   .review-page .rc {padding:9px 14px}
+  .hero-actions .rc {min-height:44px;padding-inline:clamp(8px,2.5vw,14px)}
   .review-list {padding:18px 16px;margin-top:15px;border-radius:18px}
   .list-top {flex-wrap:wrap;gap:12px}
   .list-top h2 {font-size:18px}
@@ -130,7 +135,7 @@ html:is([data-appearance=night],[data-appearance=forest],[data-appearance=sunset
   .filetype {width:41px;height:51px;font-size:11px}
   .file-heading h3 {font-size:16px}
   .file-meta,.library .author {font-size:12px}
-  .file-actions {grid-column:1/-1;justify-content:flex-end}
+  .file-actions {grid-column:1/-1;justify-content:flex-end;gap:8px;flex-wrap:wrap}
   .library-foot {text-align:left;font-size:12px;margin:14px 5px}
   .review-dialog {padding:20px}
 }
@@ -140,6 +145,11 @@ html:is([data-appearance=night],[data-appearance=forest],[data-appearance=sunset
 @media(max-width:435px) {
   .library .courses {display:grid; grid-template-columns:repeat(2,minmax(0,1fr))}
   .courses .ri {display:block; width:16px; height:16px}
+}
+@media(max-width:410px) {
+  .hero-actions:has(#onlineQuiz[href]) {display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:6px}
+  .review-hero .hero-actions .rc {gap:4px;padding-inline:4px}
+  .hero-actions .subtle .ri {display:none}
 }
 @media(max-width:370px) {
   .courses a {font-size:13px}

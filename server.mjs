@@ -414,15 +414,22 @@ async function handler(req, res) {
   if (admin.handlePublic(req, res)) return;
   const url = new URL(req.url, 'http://x');
   if (await reviews.handle(req,res,url)) return;
-  const course = /^\/review\/([a-z]+)\/?$/.exec(url.pathname)?.[1];
-  if (course && Object.hasOwn(reviewCourses,course) && ['GET','HEAD'].includes(req.method)) {
+  const [,course,quiz] = /^\/review\/([a-z]+)(\/quiz)?\/?$/.exec(url.pathname) || [];
+  const hasQuiz = course === 'security' || course === 'database';
+  if (course && Object.hasOwn(reviewCourses,course) && (!quiz || hasQuiz) && ['GET','HEAD'].includes(req.method)) {
     const name = reviewCourses[course];
-    const html = (await readFile(path.join(PUBLIC,'review.html'),'utf8'))
+    const html = (await readFile(path.join(PUBLIC,quiz?'quiz.html':'review.html'),'utf8'))
+      .replace('{{quizHref}}',hasQuiz ? 'href="/review/'+course+'/quiz"' : 'hidden')
+      .replace('{{uploadStyle}}',hasQuiz ? 'subtle' : 'primary')
       .replaceAll('{{course}}',course).replaceAll('{{courseName}}',name)
       .replace('{{'+course+'Current}}','aria-current="page"').replace(/{{\w+Current}}/g,'');
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache',
-      'Content-Length':Buffer.byteLength(html),'X-Frame-Options':'SAMEORIGIN'});
+      'Content-Length':Buffer.byteLength(html),'X-Frame-Options':'SAMEORIGIN',
+      ...(quiz?{'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'"}:{})});
     return res.end(req.method==='HEAD'?undefined:html);
+  }
+  if (url.pathname==='/quiz.html') {
+    res.writeHead(302,{Location:'/review/security/quiz'});return res.end();
   }
   if (['/review','/review/','/review.html'].includes(url.pathname)) {
     res.writeHead(302,{Location:'/review/security'});return res.end();

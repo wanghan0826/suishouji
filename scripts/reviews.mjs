@@ -3,6 +3,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import path from 'node:path';
 import { MAX_REVIEW_BYTES, validateReviewFile } from './review-files.mjs';
 import { PART_SIZE, partRange, createReviewParts } from './review-parts.mjs';
+import { createQuizService } from './quiz-service.mjs';
 
 // Reviewed, byte-pinned attachments. Never enable HTML or binary PPT in the
 // generic validator. Each entry applies only to its own course and category.
@@ -124,6 +125,7 @@ export async function createReviews({db,users,dataDir,limited}) {
     'CREATE INDEX IF NOT EXISTS review_user_time ON review_materials(user_id,created_at);');
   const pending = new Set();
   const receivePart=await createReviewParts(dir);
+  const quiz=createQuizService({db,dir,attachments:reviewedAttachments});
   async function upload(req, user) {
     if (pending.size>=2 || pending.has(user.id)) throw fail(429,'当前正在上传资料，请稍后重试');
     const part=partRange(req);
@@ -183,6 +185,7 @@ export async function createReviews({db,users,dataDir,limited}) {
     } catch (err) {await file.close();throw err;}
   }
   return {async handle(req,res,url) {
+    if (url.pathname.startsWith('/api/quizzes/')) return quiz(req,res,url);
     const base = '/api/reviews';
     if (url.pathname!==base && !url.pathname.startsWith(base+'/')) return false;
     const reply = (status,data) => {

@@ -135,6 +135,22 @@ test('review pages and downloads are public, but uploads and deletion track the 
     assert.ok(html.includes('data-course="'+course+'"'));
     assert.ok(html.includes('href="/review/'+course+'" aria-current="page"'));
     assert.ok(html.includes('<title>'+name+'复习资料'));
+    const route = '/review/' + course + '/quiz';
+    if (['security','database'].includes(course)) {
+      assert.ok(html.includes('id="onlineQuiz" href="' + route + '"'));
+      const quiz = await request(route);
+      assert.equal(quiz.status, 200);
+      assert.match(quiz.headers.get('content-security-policy'), /script-src 'self'/);
+      const rendered = await quiz.text();
+      assert.ok(rendered.includes('data-course="' + course + '"'));
+      assert.ok(rendered.includes('href="' + route + '" aria-current="page"'));
+      assert.ok(rendered.includes('href="/review/' + course + '"'));
+      assert.doesNotMatch(rendered, /{{\w+}}/);
+      assert.equal((await request('/api/quizzes/' + course)).status, 404);
+    } else {
+      assert.ok(!html.includes('href="' + route + '"'));
+      assert.equal((await request(route)).status, 404);
+    }
     assert.doesNotMatch(html, /{{\w+}}/);
     assert.equal((await list(course)).total, 0);
   }

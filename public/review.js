@@ -57,6 +57,12 @@
       remove.onclick=()=>confirmWithdrawal(data);
       actions.append(remove);
     }
+    if ($('onlineQuiz').hasAttribute('href') && data.author==='sj_review' && data.ext==='html' && data.course===course) {
+      const quiz = el('a','rc primary','在线刷题');
+      quiz.prepend(icon('quiz'));
+      quiz.href=$('onlineQuiz').getAttribute('href');
+      actions.append(quiz);
+    }
     const download = el('a','rc get','下载');
     download.prepend(icon('down'));
     download.href='/api/reviews/'+data.id+'/download';
