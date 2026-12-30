@@ -12,7 +12,7 @@ export function ensureUserSchema(db){
  CREATE TABLE IF NOT EXISTS user_access(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,event TEXT NOT NULL,ip TEXT NOT NULL,created_at INTEGER NOT NULL);`);
  for(const table of ['posts','comments'])if(db.prepare("SELECT 1 FROM sqlite_master WHERE name=?").get(table)&&!db.prepare('PRAGMA table_info('+table+')').all().some(x=>x.name==='user_id'))db.exec('ALTER TABLE '+table+' ADD COLUMN user_id INTEGER');
 }
-export function createUserAuth({db,origin,localHttp=false,trustProxy=false}){
+export function createUserAuth({db,origin,emailService,localHttp=false,trustProxy=false}){
  ensureUserSchema(db);ensureInvitationSchema(db);ensureSocialMetrics(db);
  const cookieName=localHttp?'sj_user_local':'__Host-sj_user',age=7*86400;
  let busy=0,lastClean=0;const buckets=new Map();
@@ -26,16 +26,31 @@ export function createUserAuth({db,origin,localHttp=false,trustProxy=false}){
  async function derive(password,salt){if(busy>=2)throw error(429,'登录服务繁忙，请稍后再试');busy++;try{return (await scrypt(password,salt,64,{N:32768,r:8,p:1,maxmem:64*1024*1024})).toString('hex');}finally{busy--;}}
  const passwordValid=p=>typeof p==='string'&&p.length>=6&&p.length<=128;
  const newPasswordValid=p=>passwordValid(p)&&p.length<=12;
- const publicUser=u=>({id:u.id,username:u.username});
+ const emailEnabled=()=>emailService?.enabled()??false;
+ const publicUser=u=>({id:u.id,username:u.username,...emailService?.identity(u.id)});
+ const account=u=>({user:u&&!u.disabled?publicUser(u):null,csrf:u&&!u.disabled?u.csrf:null,emailEnabled:emailEnabled()});
  function session(req){const raw=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1);if(!raw||!/^[A-Za-z0-9_-]{43}$/.test(raw))return null;return db.prepare('SELECT u.id,u.username,u.disabled,s.csrf FROM user_sessions s JOIN site_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').get(digest(raw),Date.now())||null;}
  const cookie=(value,seconds)=>`${cookieName}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${seconds}${localHttp?'':'; Secure'}`;
- function issue(user,res){const raw=crypto.randomBytes(32).toString('base64url'),csrf=crypto.randomBytes(32).toString('base64url');db.prepare('DELETE FROM user_sessions WHERE token_hash IN (SELECT token_hash FROM user_sessions WHERE user_id=? ORDER BY expires_at DESC LIMIT -1 OFFSET 4)').run(user.id);db.prepare('INSERT INTO user_sessions VALUES(?,?,?,?)').run(digest(raw),user.id,csrf,Date.now()+age*1000);send(res,200,{user:publicUser(user),csrf},{'Set-Cookie':cookie(raw,age)});}
+ function issue(user,res){const raw=crypto.randomBytes(32).toString('base64url'),csrf=crypto.randomBytes(32).toString('base64url');db.prepare('DELETE FROM user_sessions WHERE token_hash IN (SELECT token_hash FROM user_sessions WHERE user_id=? ORDER BY expires_at DESC LIMIT -1 OFFSET 4)').run(user.id);db.prepare('INSERT INTO user_sessions VALUES(?,?,?,?)').run(digest(raw),user.id,csrf,Date.now()+age*1000);send(res,200,account({...user,csrf}),{'Set-Cookie':cookie(raw,age)});}
  function clean(){if(Date.now()-lastClean<300000)return;lastClean=Date.now();db.prepare('DELETE FROM user_sessions WHERE expires_at<?').run(Date.now());db.prepare('DELETE FROM user_access WHERE created_at<?').run(Date.now()-30*86400000);}
  function requireUser(req){const u=session(req);if(!u)throw error(401,'请先登录后再操作');if(u.disabled)throw error(403,'账号已被封禁，请联系站主');mutate(req,false);if(!equal(String(req.headers['x-sj-csrf']||''),u.csrf))throw error(403,'登录凭据已更新，请刷新页面重试');return u;}
  async function handle(req,res){const p=new URL(req.url,'http://internal').pathname;if(!p.startsWith('/api/auth/'))return false;
   try{clean();
-   if(p==='/api/auth/status'&&req.method==='GET'){const u=encrypted(req)?session(req):null;send(res,200,{user:u&&!u.disabled?publicUser(u):null,csrf:u&&!u.disabled?u.csrf:null});return true;}
+   if(p==='/api/auth/status'&&req.method==='GET'){const u=encrypted(req)?session(req):null;send(res,200,account(u));return true;}
    if(req.method!=='POST')throw error(404,'接口不存在');mutate(req);const input=await body(req);
+   if(!input||typeof input!=='object'||Array.isArray(input))throw error(400,'请求格式不正确');
+   if(p==='/api/auth/email-code'||p==='/api/auth/bind-email'){
+    if(!emailEnabled())throw error(503,'邮箱验证尚未启用');
+    if(p==='/api/auth/email-code'){
+     if(!['bind','register'].includes(input.purpose))throw error(400,'请指定邮箱验证用途');
+     const id=input.purpose==='bind'?requireUser(req).id:null;
+     send(res,200,await emailService.request(input.email,id,ip(req)));return true;
+    }
+    const owner=requireUser(req);
+    throttle('bind:'+owner.id,12,600000);
+    emailService.bind(owner.id,emailService.verify(input,owner.id));
+    send(res,200,account(owner));return true;
+   }
    if(p==='/api/auth/register'||p==='/api/auth/login'){
     const username=typeof input.username==='string'?input.username.trim().toLowerCase():'';
     throttle('ip:'+ip(req),20,600000);throttle('account:'+digest(username),12,600000);
@@ -45,9 +60,24 @@ export function createUserAuth({db,origin,localHttp=false,trustProxy=false}){
     if(p.endsWith('/register')){
      if(input.accept!==true)throw error(400,'请先确认账号记录说明');
      if(['admin','administrator','root','system','support'].includes(username))throw error(400,'请换一个用户名');
-     throttle('register:'+ip(req),5,86400000);if(user)throw error(409,'用户名已被使用');
+     if(user)throw error(409,'用户名已被使用');
+     if(emailEnabled() && (!input.email || !input.code))throw error(400,'请先填写邮箱和验证码');
      const salt=crypto.randomBytes(16).toString('hex'),hash=await derive(input.password,salt),now=Date.now();
-     let id;try{id=Number(db.prepare('INSERT INTO site_users(username,salt,password_hash,created_at,last_login,registration_ip) VALUES(?,?,?,?,?,?)').run(username,salt,hash,now,now,ip(req)).lastInsertRowid);}catch(e){if(String(e.message).includes('UNIQUE'))throw error(409,'用户名已被使用');throw e;}
+     // No awaits between the verification decision and the atomic account binding.
+     if(db.prepare('SELECT 1 FROM site_users WHERE username=?').get(username))throw error(409,'用户名已被使用');
+     const email=emailEnabled()?emailService.verify(input):null;
+     throttle('register:'+ip(req),5,86400000);
+     let id;
+     db.exec('BEGIN IMMEDIATE');
+     try {
+      id=Number(db.prepare('INSERT INTO site_users(username,salt,password_hash,created_at,last_login,registration_ip) VALUES(?,?,?,?,?,?)').run(username,salt,hash,now,now,ip(req)).lastInsertRowid);
+      if(email)emailService.bind(id,email);
+      db.exec('COMMIT');
+     }catch(e){
+      db.exec('ROLLBACK');
+      if(String(e.message).includes('UNIQUE'))throw error(409,'用户名或邮箱已被使用');
+      throw e;
+     }
      db.prepare('INSERT INTO user_access(user_id,event,ip,created_at) VALUES(?,?,?,?)').run(id,'register',ip(req),now);claimInvitation(db,req,id,localHttp);recordGrowthRegistration(db,req,id,{origin,localHttp},now);issue({id,username},res);return true;
     }
     const hash=await derive(input.password,user?.salt||'0'.repeat(32));

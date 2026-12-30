@@ -11,3 +11,5 @@ backups/
 *.key
 *.log
 .DS_Store
+qq-mail.json
+qq-mail.json.*.tmp

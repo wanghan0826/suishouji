@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>{{courseName}}复习资料 · 随手记</title>
+  <title>{{pageTitle}} · 随手记</title>
   <link rel="icon" href="/review-icon.svg" type="image/svg+xml">
-  <meta name="description" content="查看、下载和分享{{courseName}}的复习笔记、课件与练习题。">
+  <meta name="description" content="在线刷题，查找期末笔记、课件与练习题。也可以为一门新课分享复习资料。">
   <meta name="robots" content="noindex,nofollow">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/appearance.css">
@@ -17,11 +17,13 @@
   <link rel="stylesheet" href="/graphic.css">
   <link rel="stylesheet" href="/navigation.css">
   <link rel="stylesheet" href="/prism.css">
-  <link rel="stylesheet" href="/review.css">
+  <link rel="stylesheet" href="/review.css?v=share1">
 </head>
 <body class="plaza-page review-page" data-course="{{course}}">
-<header class="plaza-header"><a class="brand" href="/"><span class="brand-icon" aria-hidden="true"><svg aria-hidden="true" class="pr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M4 8.5C4 5.46 6.46 3 9.5 3H16a6 6 0 0 1 6 6v3a6 6 0 0 1-6 6h-4l-5 4v-4.5A5.5 5.5 0 0 1 4 13M2 10h7l1.8-3.5 2.8 7L15.5 10H18"/></svg></span><span class="brand-name">随手记</span></a><nav aria-label="主导航"><a href="/">弹幕首页</a><a href="/games">游戏大厅</a><a href="/plaza">社区广场</a><a href="/space">我的空间</a></nav><div><button id="btnAppearance" class="btn-ghost">主题</button><button id="btnAccount" class="btn-ghost">登录 / 注册</button></div></header>
+<header class="plaza-header"><a class="brand" href="/"><span class="brand-icon" aria-hidden="true"><svg aria-hidden="true" class="pr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M4 8.5C4 5.46 6.46 3 9.5 3H16a6 6 0 0 1 6 6v3a6 6 0 0 1-6 6h-4l-5 4v-4.5A5.5 5.5 0 0 1 4 13M2 10h7l1.8-3.5 2.8 7L15.5 10H18"/></svg></span><span class="brand-name">随手记</span></a><nav aria-label="主导航"><a href="/review" aria-current="page">期末复习</a><a href="/">弹幕首页</a><a href="/games">游戏大厅</a><a href="/plaza">社区广场</a><a href="/space">我的空间</a></nav><div><button id="btnAppearance" class="btn-ghost">主题</button><button id="btnAccount" class="btn-ghost">登录 / 注册</button></div></header>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7 7-7-7 7-7"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 3.5 5.5V11c0 5 3.5 8.5 8.5 11 5-2.5 8.5-6 8.5-11V5.5Z M8.5 11.5l2.5 2.6 4.8-5"/></symbol>
   <symbol id="i-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3.4"/><path d="M4 5.5v13c0 4.4 16 4.4 16 0v-13M4 12c0 4.4 16 4.4 16 0"/></symbol>
   <symbol id="i-brain" viewBox="0 0 24 24"><path d="M12 5C12 1 6 1 6 6Q2 7 3 11Q0 15 5 18C5 23 12 23 12 19C12 23 19 23 19 18Q24 15 21 11Q22 7 18 6C18 1 12 1 12 5V19M6 6q0 3 3 3m9-3q0 3-3 3M5 18q0-4 4-4m10 4q0-4-4-4"/></symbol>
@@ -34,26 +36,28 @@
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2.5 11V5a1 1 0 0 1 1-1H9l2 2.5h8a1 1 0 0 1 1 1V10M3 19l-1-8a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1l-2 8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/></symbol>
 </svg>
 <main class="library">
-  <nav class="courses" aria-label="切换复习课程">
-    <a href="/review/security" {{securityCurrent}}><svg class="ri" aria-hidden="true"><use href="#i-shield"/></svg>计算机安全导论</a>
-    <a href="/review/database" {{databaseCurrent}}><svg class="ri" aria-hidden="true"><use href="#i-data"/></svg>数据库系统</a>
-    <a href="/review/cognition" {{cognitionCurrent}}><svg class="ri" aria-hidden="true"><use href="#i-brain"/></svg>脑与认知科学</a>
-    <a href="/review/graphics" {{graphicsCurrent}}><svg class="ri" aria-hidden="true"><use href="#i-book"/></svg>计算机图形学</a>
-  </nav>
+  <div class="course-trail">
+    <a class="back-link" href="/review"><svg class="ri" aria-hidden="true"><use href="#i-back"/></svg>全部课程</a>
+    <select aria-label="切换课程" id="switchCourse"></select>
+  </div>
   <section class="review-hero" aria-labelledby="courseTitle">
     <div class="course-copy">
-      <div class="eyebrow">期末复习资料库</div>
+      <div class="eyebrow" id="collectionStats">随手记 · 复习资料库</div>
       <h1 id="courseTitle">{{courseName}}</h1>
+      <p class="for-all">查课件、刷习题，<span>和同学分享复习笔记。</span></p>
+      <p class="for-custom">同学们分享的笔记、课件和习题。</p>
       <p class="for-security">练习密码计算和协议流程，<span>查阅课件与笔记。</span></p>
       <p class="for-database">练习 SQL、建模与事务，<span>查阅课件与笔记。</span></p>
       <p class="for-cognition">查阅开卷手册，练习脑电读图与认知实验设计。</p>
       <p class="for-graphics">复习几何变换、光照与纹理，练习闭卷模拟题。</p>
       <div class="hero-actions">
         <a class="rc primary" id="onlineQuiz" {{quizHref}}><svg class="ri" aria-hidden="true"><use href="#i-quiz"/></svg>在线刷题</a>
-        <button type="button" class="rc {{uploadStyle}}" id="openUpload"><svg class="ri" aria-hidden="true"><use href="#i-up"/></svg>上传资料</button>
+        <button type="button" class="rc {{uploadStyle}}" id="openUpload"><svg class="ri" aria-hidden="true"><use href="#i-up"/></svg>分享资料</button>
+        <button type="button" class="rc subtle" id="openMine"><svg class="ri" aria-hidden="true"><use href="#i-folder"/></svg>我的投稿</button>
         <button type="button" class="rc subtle" id="copyPage"><svg class="ri" aria-hidden="true"><use href="#i-link"/></svg>复制链接</button>
       </div>
     </div>
+    <img class="course-art for-all" src="/assets/finals-desk.svg" alt="">
     <svg class="course-art" viewBox="0 0 360 230" aria-hidden="true" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="cover" x2=".95" y2=".9"><stop stop-color="white" stop-opacity=".64"/><stop offset="1" stop-color="white" stop-opacity=".18"/></linearGradient>
@@ -110,9 +114,29 @@
       <circle cx="69" cy="22" r="4" fill="#ffdb89"/><circle cx="311" cy="76" r="5" stroke="white" stroke-width="2.5"/>
     </svg>
   </section>
+  <section class="course-shelf" aria-labelledby="shelfTitle">
+    <div class="shelf-heading">
+      <h2 id="shelfTitle">按课程复习</h2>
+      <button id="addCourse" type="button"><svg class="ri" aria-hidden="true"><use href="#i-add"/></svg>添加新课程</button>
+    </div>
+    <nav class="courses" id="courseGrid" aria-label="切换复习课程">
+      <a href="/review/security" {{securityCurrent}}><svg class="ri" aria-hidden="true"><use href="#i-shield"/></svg>计算机安全导论</a>
+      <a href="/review/database" {{databaseCurrent}}><svg class="ri" aria-hidden="true"><use href="#i-data"/></svg>数据库系统</a>
+      <a href="/review/cognition" {{cognitionCurrent}}><svg class="ri" aria-hidden="true"><use href="#i-brain"/></svg>脑与认知科学</a>
+      <a href="/review/graphics" {{graphicsCurrent}}><svg class="ri" aria-hidden="true"><use href="#i-book"/></svg>计算机图形学</a>
+    </nav>
+    <button id="moreCourses" type="button" aria-controls="courseGrid" aria-expanded="false" hidden>查看全部课程</button>
+    <p id="courseError" hidden>部分课程未能加载，<button id="reloadCourses" type="button" class="inline-action">点此重试</button></p>
+  </section>
+  <section id="myHeading" class="my-heading" hidden aria-label="我的投稿">
+    <button type="button" class="back-link" id="backToLibrary"><svg class="ri" aria-hidden="true"><use href="#i-back"/></svg>返回资料库</button>
+    <button type="button" class="rc primary" id="shareAgain"><svg class="ri" aria-hidden="true"><use href="#i-add"/></svg>继续投稿</button>
+    <h1>我的投稿</h1>
+    <p>所有课程的投稿都在这里。审核通过后，资料才会公开。</p>
+  </section>
   <section class="review-list" aria-labelledby="listHeading">
     <div class="list-top">
-      <h2 id="listHeading">复习资料<span id="total"></span></h2>
+      <h2 id="listHeading"><span id="listTitle">复习资料</span><span id="total"></span></h2>
       <label class="search"><svg class="ri" aria-hidden="true"><use href="#i-find"/></svg>
         <input type="search" id="query" maxlength="80" aria-label="搜索资料" placeholder="搜标题、文件名或上传人">
       </label>
@@ -126,34 +150,56 @@
         <button data-value="other" aria-pressed="false">其他</button>
       </div>
       <div class="options">
-        <label id="mineLabel" hidden><input type="checkbox" id="mine"> 我上传的</label>
+        <button id="mySubmissions" type="button" class="inline-action">我的投稿</button>
         <select id="sort" aria-label="排序方式"><option value="new">最新上传</option><option value="downloads">下载最多</option></select>
       </div>
     </div>
     <div id="reviewRows" aria-live="polite" aria-busy="true"><p class="empty-msg">正在查找资料…</p></div>
     <div id="pages" hidden><button class="rc subtle" id="prev">上一页</button><span id="pageNumber"></span><button class="rc subtle" id="next">下一页</button></div>
   </section>
-  <p class="library-foot">资料由同学上传，下载前请核对文件来源。请勿上传含个人信息或未经授权的内容。</p>
+  <p class="library-foot">资料由同学分享，下载前请核对来源。仅提交有权分享的内容，请先移除姓名、学号等个人信息。</p>
 </main>
 <dialog id="uploadDialog" aria-labelledby="uploadTitle" class="review-dialog">
   <form id="uploadForm">
-    <div class="form-heading"><h2 id="uploadTitle">上传资料</h2><button type="button" aria-label="关闭" id="closeUpload">×</button></div>
-    <p class="destination">发布到 <strong>{{courseName}}</strong> · 所有人可下载</p>
+    <div class="form-heading"><h2 id="uploadTitle">分享复习资料</h2><button type="button" aria-label="关闭" id="closeUpload">×</button></div>
+    <p class="destination">管理员审核通过后，课程和资料才会公开。</p>
+    <p class="return-reason" id="editReason" hidden></p>
     <fieldset id="uploadFields">
-      <label class="drop" id="drop">
-        <input id="file" type="file" name="file" aria-label="选择资料文件" accept=".pdf,.docx,.pptx,.xlsx,.png,.jpg,.jpeg,.webp,.txt,.md,.sql">
-        <svg class="ri" aria-hidden="true"><use href="#i-up"/></svg><b id="fileName">点击选择或拖入文件</b>
-        <span id="fileDetails">每份最多 50 MB</span>
-      </label>
-      <div class="formats">PDF、PPTX、DOCX、XLSX、JPG、PNG、WebP、TXT、MD、SQL</div>
+      <div class="upload-types">
+        <label>课程<select id="uploadCourse" name="course" required></select></label>
+        <label>分类<select id="uploadCategory" name="category"><option value="notes">笔记</option><option value="slides">课件</option><option value="exercises">习题</option><option value="other">其他</option></select></label>
+      </div>
+      <div id="newCourseFields" hidden>
+        <label>课程名称<input id="courseName" name="courseName" minlength="2" maxlength="30" placeholder="输入完整课程名，2–30 字" autocomplete="off"></label>
+        <div class="suggestions"><button type="button">高等数学</button><button type="button">数据结构</button><button type="button">线性代数</button></div>
+      </div>
+      <div class="input-mode" role="group" aria-label="投稿方式">
+        <button type="button" id="byFile" aria-pressed="true">上传文件</button>
+        <button type="button" id="byText" aria-pressed="false">直接写笔记</button>
+      </div>
+      <div id="fileMode">
+        <label class="drop" id="drop">
+          <input id="file" type="file" name="file" aria-label="选择资料文件" accept=".pdf,.docx,.pptx,.xlsx,.png,.jpg,.jpeg,.webp,.txt,.md,.sql">
+          <svg class="ri" aria-hidden="true"><use href="#i-up"/></svg><b id="fileName">点击选择或拖入文件</b>
+          <span id="fileDetails">每份最多 50 MB</span>
+        </label>
+        <div class="formats">PDF、PPTX、DOCX、XLSX、JPG、PNG、WebP、TXT、MD、SQL</div>
+      </div>
       <label>资料标题<input name="title" id="uploadName" maxlength="80" placeholder="选择文件后自动填写，可修改" required></label>
-      <label>资料分类<select id="uploadCategory" name="category"><option value="notes">笔记</option><option value="slides">课件</option><option value="exercises">习题</option><option value="other">其他</option></select></label>
-      <label>补充说明 <small>选填</small><textarea name="description" rows="3" maxlength="300" placeholder="涵盖哪些章节？有答案或解析吗？"></textarea></label>
+      <label id="textMode" hidden>笔记正文 <small id="bodyCount">0 / 20000</small>
+        <textarea id="noteBody" name="body" rows="6" maxlength="20000" placeholder="可以写重点、公式、例题或易错点，保留原文换行。"></textarea>
+      </label>
+      <label>补充说明 <small>选填</small><textarea id="uploadDescription" name="description" rows="2" maxlength="300" placeholder="涵盖哪些章节？有答案或解析吗？"></textarea></label>
+      <p class="formats">只分享已获授权的资料，请隐去个人信息。</p>
     </fieldset>
     <p id="uploadError" role="alert"></p>
     <progress id="uploadProgress" max="100" value="0" hidden></progress>
-    <div class="form-actions"><button class="rc subtle" type="button" id="cancelUpload">取消</button><button class="rc primary" type="submit" id="submitUpload">确认上传</button></div>
+    <div class="form-actions"><button class="rc subtle" type="button" id="cancelUpload">取消</button><button class="rc primary" type="submit" id="submitUpload">提交审核</button></div>
   </form>
+</dialog>
+<dialog id="readDialog" class="review-dialog" aria-labelledby="readTitle">
+  <div class="form-heading"><h2 id="readTitle">笔记</h2><button type="button" aria-label="关闭预览" id="closeRead">×</button></div>
+  <pre id="readContent" aria-live="polite"></pre>
 </dialog>
 <dialog id="withdrawDialog" aria-labelledby="withdrawTitle" class="review-dialog">
   <h2 id="withdrawTitle">撤回这份资料？</h2>
@@ -185,6 +231,6 @@
 </dialog>
 <script src="/interface-icons.js"></script>
 <script src="/user-auth.js"></script>
-<script src="/review.js"></script>
+<script src="/review.js?v=share1"></script>
 </body>
 </html>

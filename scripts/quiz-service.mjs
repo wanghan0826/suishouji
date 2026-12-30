@@ -17,7 +17,7 @@ export function createQuizService({db,dir,attachments}) {
   const accepted = new Map(attachments.filter(a=>a.ext==='html' && a.quiz===true).map(a=>[a.course,a]));
   const lookup = db.prepare(
     "SELECT r.id,r.storage,r.size FROM review_materials r JOIN site_users u ON r.user_id=u.id "+
-    "WHERE u.username='sj_review' AND u.disabled=0 AND r.hidden=0 AND r.ext='html' "+
+    "WHERE u.username='sj_review' AND u.disabled=0 AND r.hidden=0 AND r.status='approved' AND r.ext='html' "+
     "AND r.course=? AND r.category=? AND r.filename=? AND r.digest=?"
   );
   const cache=new Map();

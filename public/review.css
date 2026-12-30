@@ -13,9 +13,6 @@
 .library {width:min(1060px,92%);margin:26px auto 60px}
 .library button,.review-dialog button,.library a {font-family:inherit;font-size:14px;text-decoration:none;transition:background-color .16s,color .16s,transform .16s}
 .library button,.review-dialog button {border:0;background:none;color:inherit}
-.library .courses {display:flex;align-items:center;gap:6px;margin:0 0 18px}
-.courses a {display:flex;align-items:center;justify-content:center;gap:8px;border-radius:13px;font-weight:650;color:var(--text2);min-height:44px;padding:9px 18px}
-.courses a[aria-current],.courses a:hover {background:var(--surface);color:var(--accent);box-shadow:var(--pr-depth),inset 0 0 0 1px var(--pr-rule)}
 .review-hero {position:relative;isolation:isolate;border-radius:26px;overflow:hidden;display:flex;align-items:center;min-height:242px;padding:32px 5%;color:white;background:radial-gradient(ellipse 55% 150% at 90% 105%,var(--hero-c),transparent 87%),linear-gradient(115deg,var(--hero-a),var(--hero-b) 68%);box-shadow:0 6px 24px #17255212}
 .review-hero::before {content:"";position:absolute;inset:0;background:radial-gradient(#fff3 1px,transparent 1.3px) 0 0/17px 17px;mask-image:linear-gradient(110deg,transparent 35%,black);z-index:-1}
 .course-art {position:absolute;right:4%;width:39%;height:96%;max-width:410px;z-index:-1;pointer-events:none}
@@ -105,9 +102,6 @@ html:is([data-appearance=night],[data-appearance=forest],[data-appearance=sunset
 }
 @media (max-width:700px) {
   .library {margin:14px auto 30px;width:calc(100% - 28px)}
-  .library .courses {gap:4px;margin-bottom:12px}
-  .courses a {flex:1;padding:9px 4px;font-size:14px;gap:5px;white-space:nowrap}
-  .courses a:first-child {flex:1.2}
   .review-hero {border-radius:19px;min-height:0;padding:22px}
   .review-hero h1 {font-size:clamp(21px,5.9vw,30px);margin:8px 0}
   .eyebrow {font-size:11px}
@@ -139,22 +133,128 @@ html:is([data-appearance=night],[data-appearance=forest],[data-appearance=sunset
   .library-foot {text-align:left;font-size:12px;margin:14px 5px}
   .review-dialog {padding:20px}
 }
-@media(max-width:550px) {
-  .courses .ri {display:none}
-}
-@media(max-width:435px) {
-  .library .courses {display:grid; grid-template-columns:repeat(2,minmax(0,1fr))}
-  .courses .ri {display:block; width:16px; height:16px}
-}
 @media(max-width:410px) {
   .hero-actions:has(#onlineQuiz[href]) {display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:6px}
   .review-hero .hero-actions .rc {gap:4px;padding-inline:4px}
   .hero-actions .subtle .ri {display:none}
 }
 @media(max-width:370px) {
-  .courses a {font-size:13px}
   .review-hero {padding:18px 15px}
   .course-art {right:-4%;width:43%}
   .review-page .rc {padding-inline:11px}
   .review-list {padding-inline:12px}
+}
+
+/* The hub and each course use the same material list and contribution dialog. */
+[data-course=all] {--hero-a:#232d80;--hero-b:#454cc9;--hero-c:#9095ff}
+[data-course=all] :is(.course-trail,svg.course-art,#mySubmissions),
+.review-page:not([data-course=all]) :is(.course-shelf,.for-all,#openMine),
+.review-page:not([data-course^="c-"]) .for-custom,
+.my-reviews :is(.course-trail,.review-hero,.course-shelf,#mySubmissions) {display:none}
+.review-hero img.course-art {object-fit:contain}
+.review-hero .course-copy {min-width:0}
+.review-hero #courseTitle {max-width:16em;overflow-wrap:anywhere}
+.review-page[data-course^="c-"] #courseTitle {max-width:min(48vw,16em);font-size:clamp(22px,3vw,36px)}
+.shelf-heading,.course-trail,.my-heading {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.library .back-link,.shelf-heading button {display:inline-flex;align-items:center;gap:6px;font-weight:650;color:var(--accent);min-height:42px}
+.course-trail {margin-bottom:14px}
+#switchCourse {border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;min-height:42px;max-width:63%;padding:6px 12px}
+.shelf-heading {margin:16px 0 9px}
+.shelf-heading h2 {font-size:20px}
+.shelf-heading button {background:var(--pr-soft);padding:0 13px;border-radius:12px}
+.shelf-heading button:hover,.quick-quiz:hover {filter:brightness(.96)}
+.courses {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.courses.compact .course-card:nth-child(n+9) {display:none}
+#moreCourses {display:block;margin:11px auto 0;min-height:36px;color:var(--accent);font-weight:600}
+.course-card,.courses>a {display:flex;position:relative;align-items:center;gap:8px;min-width:0;border-radius:17px;background:var(--surface);box-shadow:var(--pr-depth);--tone:#3d8bb5}
+.courses>a {padding:13px;color:var(--text)}
+.course-card[data-id=security] {--tone:#6551ed}
+.course-card[data-id=database] {--tone:#07828c}
+.course-card[data-id=cognition] {--tone:#b5387a}
+.course-card[data-id=graphics] {--tone:#c75523}
+.courses .course-link {flex:1;min-width:0;display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:4px 11px;padding:16px;color:var(--text)}
+.courses .course-link::after {content:"";position:absolute;inset:0;border-radius:17px}
+.courses .course-link:hover::after {box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tone) 54%,transparent)}
+.courses .ri {grid-row:1/3;width:40px;height:40px;stroke-width:1.7;padding:8px;color:white;background:linear-gradient(135deg,color-mix(in srgb,var(--tone) 70%,white),var(--tone) 85%);border-radius:13px;box-shadow:0 4px 8px color-mix(in srgb,var(--tone) 15%,transparent)}
+.courses b {line-height:1.4;font-size:16px;overflow-wrap:anywhere}
+.courses small {color:var(--text2);font-size:13px}
+.courses .quick-quiz {position:absolute;right:10px;bottom:8px;display:grid;place-items:center;min-width:45px;min-height:31px;border-radius:10px;color:var(--accent);background:var(--pr-soft);font-size:13px;font-weight:650}
+#courseError {margin-top:10px;font-size:14px;color:var(--text2)}
+#courseError button,.options .inline-action,.file-meta .source-course {font-weight:650;color:var(--accent);font-size:inherit}
+#courseError button,.options .inline-action {min-height:38px}
+.file-meta a.source-course:hover {text-decoration:underline}
+.file-heading {flex-wrap:wrap;gap:5px 8px}
+.my-heading {flex-wrap:wrap}
+.my-heading h1,.my-heading p {flex-basis:100%}
+.my-heading h1 {font-size:27px;line-height:1.2;margin-top:10px}
+.my-heading p {font-size:14px;color:var(--text2);line-height:1.55}
+.submission-state {display:inline-block;padding:4px 9px;font-size:12px;font-weight:700;border-radius:7px;background:var(--pr-inset);color:var(--text2)}
+.submission-state[data-status=pending] {color:#8c5309;background:#fff0cb}
+.submission-state[data-status=approved] {color:#08694d;background:#d9f6ec}
+.submission-state[data-status=rejected] {color:#aa243d;background:#ffe4e9}
+.return-reason {margin:8px 0;font-size:14px;line-height:1.5;padding:9px 13px;border-radius:8px;background:color-mix(in srgb,#f56242 11%,var(--surface));overflow-wrap:anywhere;white-space:pre-wrap}
+#readDialog {width:min(720px,94%)}
+#readTitle {overflow-wrap:anywhere;font-size:19px}
+#closeRead {font-size:24px;border-radius:50%;background:var(--pr-inset);width:36px;height:36px;flex:none;color:var(--text2)}
+#readContent {white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:16px;line-height:1.8;margin-top:14px}
+#uploadDialog {width:min(520px,calc(100% - 22px));padding-block:20px 0}
+#uploadDialog .destination {margin:4px 0 9px}
+#uploadFields label {margin-top:11px}
+#uploadFields :is(input:not([type=file]),textarea,select) {border-radius:11px;line-height:1.4;min-height:42px;padding:9px 10px;margin-top:5px}
+#uploadFields .drop {padding:13px;gap:4px}
+#uploadFields .upload-types {display:grid;grid-template-columns:minmax(0,1fr) minmax(92px,29%);gap:12px}
+#uploadFields .upload-types label {min-width:0;margin-top:4px}
+#uploadFields .suggestions {display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+#uploadFields .suggestions button {color:var(--accent);padding:6px 9px;min-height:34px;font-size:13px;font-weight:600;background:var(--pr-soft);border-radius:9px}
+.input-mode {display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--pr-inset);margin:13px 0 10px}
+.input-mode button {flex:1;min-height:36px;border-radius:9px;color:var(--text2);font-weight:650}
+.input-mode button[aria-pressed=true] {background:var(--surface);box-shadow:var(--pr-depth);color:var(--accent)}
+#uploadDialog .form-actions {position:sticky;bottom:0;margin-top:3px;background:var(--surface);padding-block:12px max(15px,env(safe-area-inset-bottom));box-shadow:0 -8px 10px -10px #15205030}
+#submitUpload {min-width:120px}
+#uploadError:empty {display:none}
+#bodyCount {float:right}
+@media(max-width:920px){
+  .courses {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .review-hero {padding-block:23px;min-height:212px}
+  .review-hero p span {display:block}
+}
+@media(max-width:700px) {
+  body.review-page>.plaza-header nav {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;gap:0}
+  body.review-page>.plaza-header nav a {justify-content:center;padding-inline:0;font-size:clamp(12px,3.5vw,14px);white-space:nowrap}
+  .course-trail {margin-bottom:10px}
+  .review-hero {min-height:0;padding-block:20px}
+  .review-hero .hero-actions {display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+  .review-hero .hero-actions .rc {font-size:14px;padding-inline:5px;gap:5px}
+  .review-hero .hero-actions .subtle .ri {display:none}
+  .shelf-heading {margin:10px 0 7px}
+  .shelf-heading h2 {font-size:18px}
+  .shelf-heading button {font-size:13px;min-height:38px;padding:0 9px;gap:4px}
+  .courses {gap:8px}
+  .courses .course-link {grid-template-columns:30px minmax(0,1fr);gap:7px;min-height:79px;padding:10px}
+  .courses .ri {width:30px;height:30px;padding:5px;border-radius:10px;grid-row:1}
+  .courses b {font-size:14px}
+  .courses small {grid-column:1/-1;font-size:12px}
+  .courses .quick-quiz {min-width:44px;min-height:32px;right:6px;bottom:4px}
+  .file-heading h3 {font-size:15px}
+  .library .options {margin-top:3px}
+  #uploadDialog {padding:15px 16px 0;max-height:95dvh}
+  #uploadDialog .destination {font-size:13px}
+  #submitUpload {flex:1}
+  #cancelUpload {min-width:25%}
+  .my-heading h1 {font-size:23px}
+  .my-heading p {font-size:13px}
+  .review-page[data-course^="c-"] #courseTitle {max-width:59%}
+}
+@media(max-width:395px){
+  .review-hero .hero-actions .rc {font-size:13px;padding-inline:3px}
+  .courses .course-link {padding-inline:8px;gap:5px;grid-template-columns:26px minmax(0,1fr)}
+  .courses .ri {width:26px;height:26px}
+  .courses b {font-size:13px}
+  #uploadDialog {padding-inline:12px}
+  #uploadFields .upload-types {gap:7px}
+}
+@media(max-width:355px) {
+  .review-hero .hero-actions .ri {display:none}
+  .courses .course-link {grid-template-columns:minmax(0,1fr);border-top:3px solid var(--tone);border-radius:14px}
+  .courses .course-link .ri {display:none}
 }

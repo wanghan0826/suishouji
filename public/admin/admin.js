@@ -9,7 +9,7 @@
   const toast=text=>{clearTimeout(toastTimer);$('toast').textContent=text;$('toast').classList.add('show');toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3000);};
   let likesRevision=0,likesPost=null,likesBefore=null,likesBusy=false;
   function clearLikes(){likesRevision++;likesPost=null;likesBefore=null;likesBusy=false;for(const id of ['adminLikesList','adminLikesCount','adminLikesLegacy','adminLikesStatus'])$(id).replaceChildren();}
-  function showLogin(){resetOverview();$('reviewList').replaceChildren();$('reviewTotal').textContent='';$('reviewPage').textContent='';$('assistantKey').value='';clearLikes();if($('adminLikesDialog').open)$('adminLikesDialog').close();csrf='';requestId++;resetFeedbackEditor();$('adminFeedbackList').replaceChildren();$('feedbackNotice').textContent='查看游戏建议 →';$('growthData').hidden=true;$('growthStatus').textContent='';$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('password').value='';}
+  function showLogin(){resetOverview();closeMailDialog();$('mailState').textContent='';clearReviewDecision();setReviewPending(0);$('reviewCourse').replaceChildren(new Option('全部课程',''));$('reviewState').value='pending';$('reviewList').replaceChildren();$('reviewTotal').textContent='';$('reviewPage').textContent='';$('assistantKey').value='';clearLikes();if($('adminLikesDialog').open)$('adminLikesDialog').close();csrf='';requestId++;resetFeedbackEditor();$('adminFeedbackList').replaceChildren();$('feedbackNotice').textContent='查看游戏建议 →';$('growthData').hidden=true;$('growthStatus').textContent='';$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('password').value='';}
   function openLikes(id){clearLikes();likesPost=id;$('adminLikesTitle').textContent='帖子 #'+id+' · 点赞名单';$('adminLikesMore').hidden=true;if(!$('adminLikesDialog').open)$('adminLikesDialog').showModal();loadLikes();}
   async function loadLikes(){if(likesBusy||!likesPost||!csrf)return;likesBusy=true;const version=likesRevision,account=csrf,id=likesPost,before=likesBefore;$('adminLikesMore').disabled=true;$('adminLikesStatus').textContent='正在加载…';
     try{const data=await api('posts/'+id+'/likes'+(before?'?before='+before:''));if(version!==likesRevision||account!==csrf||!$('adminLikesDialog').open)return;$('adminLikesCount').textContent=data.accountHearts+' 位用户点赞';$('adminLikesLegacy').textContent=data.legacyHearts?'另有 '+data.legacyHearts+' 次历史点赞未记录账号，无法展示名单。':'';for(const item of data.items){const a=node('a','','@'+item.username);a.href='/u/'+encodeURIComponent(item.username);a.target='_blank';a.rel='noopener';$('adminLikesList').append(a);}likesBefore=data.nextBefore;$('adminLikesMore').hidden=!likesBefore;$('adminLikesMore').textContent='加载更多';$('adminLikesStatus').textContent=data.accountHearts?'':'还没有账号点赞。';}
@@ -222,7 +222,8 @@
     $('todayDate').textContent=data.topic.date;$('todayTopic').textContent=data.topic.topic;$('archiveCount').textContent='回收站：'+data.archived+' 项';
     $('recentPosts').replaceChildren(...(data.recent.length?data.recent.map(recentItem):[node('p','empty-state','还没有分享')]));
     loadTraffic();loadSpaceModeration();loadInvitations();loadSocialMetrics();
-    const actions={review_archive:'下架复习资料',review_restore:'恢复复习资料',game_feedback:'处理游戏建议',login:'登录管理端',logout:'退出管理端',archive:'移入回收站',restore:'恢复内容',topic_set:'设置每日话题',topic_auto:'恢复自动话题'};
+    setReviewPending(data.pendingReviews);
+    const actions={email_test:'发送邮箱测试码',email_enable:'启用邮箱验证',email_disable:'关闭邮箱验证',review_approve:'通过复习资料',review_reject:'退回复习资料',review_archive:'下架复习资料',review_restore:'恢复复习资料',game_feedback:'处理游戏建议',login:'登录管理端',logout:'退出管理端',archive:'移入回收站',restore:'恢复内容',topic_set:'设置每日话题',topic_auto:'恢复自动话题'};
     $('auditList').replaceChildren(...(data.audit.length?data.audit.map(a=>{const row=node('div','audit-row');row.append(node('span','',(actions[a.action]||a.action)+(a.target==='session'?'':' · '+a.target)),node('time','',fmt(a.created_at)));return row;}):[node('p','empty-state','还没有管理操作')]));
     await dashboard;
   }
@@ -327,50 +328,223 @@
       $('postDialog').showModal();
     }catch(e){showError(e.message);}
   }
-  function reviewItem(item){
-    const row=node('article','content-item'),copy=node('div','content-copy'),meta=node('div','content-meta');
-    const course=Array.from($('reviewCourse').options).find(option=>option.value===item.course)?.textContent || item.course;
-    const restore=!!item.hidden,verb=restore?'恢复':'下架';
-    meta.append(node('span','tiny-tag',course),node('span','','@'+item.username),
-      node('time','',fmt(item.created_at)),node('span','','#'+item.id));
-    if(restore)meta.append(node('span','archived-label','已下架'));
-    if(item.disabled)meta.append(node('span','archived-label','上传者已封禁'));
-    if(!restore&&!item.disabled)meta.append(node('span','','展示中'));
-    copy.append(meta,node('h3','',item.title));
-    const controls=node('div','content-actions'),button=node('button',restore?'restore-button':'danger-button',verb);
-    button.setAttribute('aria-label',verb+'资料 #'+item.id+' '+item.title);
-    button.onclick=async()=>{
-      const info=restore
-        ?(item.disabled?'上传者已封禁，解封后资料才会重新公开。':'恢复后，访客可以查看和下载这份资料。')
-        :'资料将从课程列表中隐藏，原下载链接也将停用。文件会保留。';
-      if(!await confirmAction(verb+'这份资料？','《'+item.title+'》由 @'+item.username+' 上传。'+info))return;
-      button.disabled=true;
-      try{
-        await api('reviews/'+item.id+'/'+(restore?'restore':'archive'),{method:'POST',body:{}});
-        toast('资料已'+verb);
-        if(view==='reviews')await load();
-      }catch(e){showError(e.message);}finally{button.disabled=false;}
+  const reviewCategories={notes:'复习笔记',slides:'课件',exercises:'练习题',other:'其他'};
+  const reviewActions={
+    approve:['通过并发布','确认发布','审核通过，资料已发布'],
+    reject:['退回修改','确认退回','已退回，投稿人可查看原因'],
+    archive:['下架','确认下架','资料已下架'],
+    restore:['恢复','确认恢复','资料已恢复']
+  };
+  let reviewEdit=null;
+  function setReviewPending(count){
+    $('reviewNotice').hidden=$('reviewBadge').hidden=!count;
+    $('reviewNotice').textContent=count?'期末复习 · '+count+' 份资料待审核　去审核 →':'';
+    $('reviewBadge').textContent=count>99?'99+':String(count);
+    $('reviewBadge').setAttribute('aria-label',count+' 份待审核');
+  }
+  function clearReviewDecision(){
+    reviewEdit=null;
+    if($('reviewDialog').open)$('reviewDialog').close();
+    $('reviewDecision').reset();
+    $('reviewTarget').textContent=$('reviewError').textContent='';
+    $('submitReview').disabled=$('cancelReview').disabled=$('reviewReason').disabled=false;
+  }
+  function openReviewDecision(item,course,action){
+    clearReviewDecision();
+    reviewEdit={id:item.id,action};
+    $('reviewActionTitle').textContent=reviewActions[action][0]+'这份资料？';
+    $('submitReview').textContent=reviewActions[action][1];
+    const hint={
+      approve:'发布后，所有访客都可以下载这份资料。',reject:'请告诉投稿人如何修改后重新提交。',
+      archive:'下架后将从课程中隐藏，原下载链接也会停用。文件保留，可随时恢复。',
+      restore:item.disabled?'投稿人账号已停用，恢复账号后资料才会公开。':'恢复后，访客将可以重新下载。'
+    }[action];
+    $('reviewTarget').textContent=course+' · 《'+item.title+'》\n'+hint;
+    $('reviewReasonField').hidden=action!=='reject';
+    $('reviewReason').required=action==='reject';
+    $('reviewDialog').showModal();
+    if(action==='reject')$('reviewReason').focus();
+  }
+  $('cancelReview').onclick=clearReviewDecision;
+  $('reviewDialog').oncancel=e=>{e.preventDefault();if(!$('submitReview').disabled)clearReviewDecision();};
+  $('reviewDecision').onsubmit=async e=>{
+    e.preventDefault();
+    if(!reviewEdit||$('submitReview').disabled)return;
+    const current=reviewEdit,{id,action}=current,reason=$('reviewReason').value.trim();
+    if(action==='reject'&&(!reason||[...reason].length>200)){
+      $('reviewError').textContent='请填写退回原因，最多 200 字。';$('reviewReason').focus();return;
+    }
+    $('submitReview').disabled=$('cancelReview').disabled=$('reviewReason').disabled=true;
+    $('reviewError').textContent='';
+    try{
+      await api('reviews/'+id+'/'+action,{method:'POST',body:action==='reject'?{reason}:{}});
+      if(reviewEdit!==current)return;
+      clearReviewDecision();toast(reviewActions[action][2]);
+      if(view==='reviews')await load();
+    }catch(error){
+      if(reviewEdit!==current)return;
+      $('reviewError').textContent=error.message;
+      $('submitReview').disabled=$('cancelReview').disabled=$('reviewReason').disabled=false;
+    }
+  };
+  function reviewText(id){
+    const details=node('details','review-text'),copy=node('div');
+    details.append(node('summary','','阅读笔记'),copy);
+    details.ontoggle=async()=>{
+      if(!details.open||copy.dataset.loaded)return;
+      copy.dataset.loaded='true';copy.textContent='正在读取…';
+      try{const data=await api('reviews/'+id+'/text');copy.textContent=data.text;}
+      catch(error){delete copy.dataset.loaded;copy.textContent=error.message+'，可重新展开重试。';}
     };
-    controls.append(button);row.append(copy,controls);return row;
+    return details;
+  }
+  function reviewItem(item,courses){
+    const row=node('article','review-entry'),copy=node('div','review-copy'),meta=node('div','review-meta');
+    const course=courses.get(item.course)||item.course;
+    const pending=item.status==='pending',rejected=item.status==='rejected';
+    const state=pending?'待审核':rejected?'已退回':item.hidden?'已下架':item.disabled?'暂停展示':'已发布';
+    meta.append(node('strong',pending?'waiting':'',state),node('b','',course),
+      node('span','',reviewCategories[item.category]||'其他'),node('span','','@'+item.username),
+      node('time','',fmt(item.created_at)),node('span','','#'+item.id));
+    if(item.disabled)meta.append(node('span','error','投稿人账号已停用'));
+    copy.append(meta,node('h3','',item.title));
+    if(item.description)copy.append(node('p','review-description',item.description));
+    const download=node('a','review-file');
+    download.download=item.filename;
+    download.href='/api/admin/reviews/'+item.id+'/download';
+    const size=item.size<1024?item.size+' B':item.size<1048576?Math.ceil(item.size/1024)+' KB':(item.size/1048576).toFixed(1)+' MB';
+    download.append(node('strong','','下载查阅'),node('span','',item.filename+' · '+size));
+    copy.append(download);
+    if(item.ext==='txt'&&item.size<=128*1024)copy.append(reviewText(item.id));
+    if(item.reviewed_at)copy.append(node('p',rejected?'review-return':'muted',fmt(item.reviewed_at)+(rejected?' 退回原因　'+item.reason:' 审核通过')));
+    const controls=node('div','review-controls');
+    for(const action of pending?['reject','approve']:rejected?[]:[item.hidden?'restore':'archive']){
+      const button=node('button',action==='approve'?'primary':'secondary',reviewActions[action][0]);
+      button.disabled=action==='approve'&&!!item.disabled;
+      button.onclick=()=>openReviewDecision(item,course,action);
+      controls.append(button);
+    }
+    row.append(copy);
+    if(controls.childElementCount)row.append(controls);
+    return row;
   }
   async function loadReviews(id){
     $('reviewPrev').disabled=$('reviewNext').disabled=true;
     $('reviewTotal').textContent='正在加载…';
+    $('reviewHeading').textContent=$('reviewState').selectedOptions[0].textContent;
     $('reviewList').replaceChildren();
     $('reviewPage').textContent='';
-    const query=new URLSearchParams({page:String(page),limit:'20',course:$('reviewCourse').value,state:$('reviewState').value});
+    const course=$('reviewCourse').value,state=$('reviewState').value;
+    const query=new URLSearchParams({page:String(page),limit:'20',course,state});
     let data;
     try{data=await api('reviews?'+query);}catch(e){if(id===requestId)$('reviewTotal').textContent='加载失败';throw e;}
     if(id!==requestId)return;
+    setReviewPending(data.pending);
+    const courses=new Map(data.courses.map(c=>[c.id,c.name]));
+    $('reviewCourse').replaceChildren(new Option('全部课程',''),...data.courses.map(c=>new Option(c.name,c.id,false,course===c.id)));
     totalPages=Math.max(1,Math.ceil(data.total/data.limit));
     if(page>totalPages){page=totalPages;return load();}
     $('reviewTotal').textContent='共 '+data.total+' 份';
     $('reviewPage').textContent=page+' / '+totalPages;
     $('reviewPrev').disabled=page<=1;
     $('reviewNext').disabled=page>=totalPages;
-    $('reviewList').replaceChildren(...(data.items.length?data.items.map(reviewItem):[node('p','empty-state','暂无符合条件的复习资料')]));
+    const empty=state==='pending'?'暂无待审核资料':'暂无符合条件的复习资料';
+    $('reviewList').replaceChildren(...(data.items.length?data.items.map(item=>reviewItem(item,courses)):[node('p','empty-state',empty)]));
   }
+  let mailRevision=0;
+  function mailBusy(busy){
+    for(const id of ['mailTest','mailEnable','mailDisable','mailBack','mailAddress','mailAuthCode','mailCode'])$(id).disabled=busy;
+  }
+  function setMailStatus({enabled,sender}){
+    const broken=enabled&&!sender?.includes('@');
+    $('mailState').textContent=broken?'配置异常，注册已暂停':enabled?'已启用 · '+sender:'未启用';
+    $('mailStatus').textContent=broken?'发信配置无法读取。请重新设置或关闭邮箱验证，以恢复注册。':enabled
+      ?'当前由 '+sender+' 发信。新账号注册需验证邮箱，老用户可自愿绑定。更换发信邮箱前，请先测试。'
+      :'启用后，新账号注册需验证邮箱。老用户可自愿绑定，登录不受影响。';
+    $('mailDisable').hidden=!enabled;
+  }
+  function resetMailForms(){
+    $('mailTestForm').reset();$('mailEnableForm').reset();
+    $('mailTest').textContent='向发信邮箱发送测试码';
+    $('mailEnableForm').hidden=true;$('mailTestForm').hidden=false;
+    $('mailError').textContent=$('mailSent').textContent='';
+    mailBusy(false);
+  }
+  function closeMailDialog(){
+    mailRevision++;
+    if($('mailDialog').open)$('mailDialog').close();
+    resetMailForms();$('mailStatus').textContent='';$('mailDisable').hidden=true;
+  }
+  async function loadMailStatus(){
+    const revision=++mailRevision;
+    $('mailState').textContent='正在读取状态…';
+    $('mailStatus').textContent='正在读取状态…';
+    mailBusy(true);
+    try{
+      const data=await api('email');
+      if(revision!==mailRevision)return;
+      setMailStatus(data);mailBusy(false);
+    }catch(error){
+      if(revision!==mailRevision)return;
+      $('mailState').textContent='状态读取失败，点此重试';
+      $('mailStatus').textContent='暂时无法读取发信设置';
+      $('mailError').textContent=error.message;
+    }
+  }
+  $('mailSettings').onclick=()=>{
+    resetMailForms();$('mailDialog').showModal();loadMailStatus();
+  };
+  $('mailClose').onclick=closeMailDialog;
+  $('mailDialog').oncancel=e=>{e.preventDefault();closeMailDialog();};
+  $('mailBack').onclick=()=>{resetMailForms();$('mailAddress').focus();};
+  async function configureMail(action,body){
+    const revision=++mailRevision;
+    mailBusy(true);$('mailError').textContent='';
+    $('mailTest').textContent=action==='test'?'正在发送…':'向发信邮箱发送测试码';
+    try{
+      const result=await api('email/'+action,{method:'POST',body});
+      if(revision!==mailRevision)return;
+      if(action==='test'){
+        $('mailAddress').value='';
+        $('mailSent').textContent='已发送至 '+result.sender+'，请在 5 分钟内填写 6 位测试码。';
+        $('mailTestForm').hidden=true;$('mailEnableForm').hidden=false;
+      }else{
+        setMailStatus(result);closeMailDialog();
+        toast(action==='enable'?'已启用邮箱验证':'已关闭邮箱验证');
+      }
+    }catch(error){
+      if(revision===mailRevision)$('mailError').textContent=error.message;
+    }finally{
+      if(revision===mailRevision){
+        mailBusy(false);
+        $('mailTest').textContent='向发信邮箱发送测试码';
+        if(!$('mailEnableForm').hidden)$('mailCode').focus();
+      }
+    }
+  }
+  $('mailTestForm').onsubmit=e=>{
+    e.preventDefault();
+    if($('mailTest').disabled)return;
+    const email=$('mailAddress').value.trim(),authCode=$('mailAuthCode').value.trim();
+    $('mailAuthCode').value='';
+    if(!/^[^@\s]+@qq\.com$/i.test(email)||!authCode){
+      $('mailError').textContent='请填写完整的 QQ 邮箱地址和 SMTP 授权码。';return;
+    }
+    configureMail('test',{email,authCode});
+  };
+  $('mailEnableForm').onsubmit=e=>{
+    e.preventDefault();
+    if($('mailEnable').disabled)return;
+    const code=$('mailCode').value;
+    $('mailCode').value='';
+    configureMail('enable',{code});
+  };
+  $('mailDisable').onclick=async()=>{
+    const revision=mailRevision;
+    if(await confirmAction('关闭邮箱验证？','将清除发信设置，新用户注册时无需验证邮箱。已绑定的邮箱会保留。')&&revision===mailRevision)configureMail('disable',{});
+  };
   async function loadUsers(id){
+    loadMailStatus();
     const data=await api('users?'+new URLSearchParams({page:String(page),limit:'20',q:$('userSearch').value.trim()}));if(id!==requestId)return;
     totalPages=Math.max(1,Math.ceil(data.total/data.limit));$('userTotal').textContent='共 '+data.total+' 个账号';$('userPage').textContent=page+' / '+totalPages;$('userPrev').disabled=page<=1;$('userNext').disabled=page>=totalPages;
     $('userList').replaceChildren(...(data.items.length?data.items.map(u=>{
@@ -395,10 +569,13 @@
   function showError(message){$('pageError').textContent=message;$('pageError').classList.remove('hidden');}
   async function load(){const id=++requestId;$('pageError').classList.add('hidden');$('refreshButton').disabled=true;try{if(view==='overview')await loadOverview(id);else if(view==='growth')await loadGrowth(id);else if(view==='feedback')await loadFeedback(id);else if(view==='reviews')await loadReviews(id);else if(view==='users')await loadUsers(id);else if(view==='topics')await loadTopics(id);else await loadContent(id);}catch(e){if(id===requestId)showError(e.message);}finally{if(id===requestId)$('refreshButton').disabled=false;}}
   function navigate(next){if(!titles[next])return;view=next;window.scrollTo(0,0);page=1;document.querySelectorAll('[data-view]').forEach(b=>{const on=b.dataset.view===next;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});$('pageEyebrow').textContent=titles[next][0];$('pageTitle').textContent=titles[next][1];$('overviewView').classList.toggle('hidden',next!=='overview');$('growthView').classList.toggle('hidden',next!=='growth');$('feedbackView').classList.toggle('hidden',next!=='feedback');$('contentView').classList.toggle('hidden',!['posts','comments'].includes(next));$('topicsView').classList.toggle('hidden',next!=='topics');$('usersView').classList.toggle('hidden',next!=='users');$('reviewsView').classList.toggle('hidden',next!=='reviews');$('themeFilter').classList.toggle('hidden',next!=='posts');$('listTitle').textContent=next==='comments'?'评论列表':'帖子列表';$('searchInput').value='';$('stateFilter').value='visible';$('themeFilter').value='';load();}
-  function enter(data){csrf=data.csrf;$('accountName').textContent=data.username;$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('previewBadge').classList.toggle('hidden',!local);$('password').value='';navigate('overview');}
+  function enter(data){csrf=data.csrf;$('accountName').textContent=data.username;$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('previewBadge').classList.toggle('hidden',!local);$('password').value='';
+    if(location.hash==='#email'){navigate('users');resetMailForms();$('mailDialog').showModal();}
+    else navigate(location.hash==='#reviews'?'reviews':'overview');
+  }
   function updateChars(){$('topicCharCount').textContent=$('topicInput').value.length+' / 80';}
   for(const [value,label] of Object.entries(themes)){const option=node('option','',label);option.value=value;$('themeFilter').append(option);}
-  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigate(b.dataset.view));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{if(b.id==='feedbackNotice')$('adminFeedbackFilter').value='new';if(b.dataset.goto==='growth')$('growthPeriod').value=String(rankDays===30?30:7);navigate(b.dataset.goto);});
+  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigate(b.dataset.view));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{if(b.id==='reviewNotice'){$('reviewState').value='pending';$('reviewCourse').value='';}if(b.id==='feedbackNotice')$('adminFeedbackFilter').value='new';if(b.dataset.goto==='growth')$('growthPeriod').value=String(rankDays===30?30:7);navigate(b.dataset.goto);});
   $('reviewCourse').onchange=$('reviewState').onchange=()=>{page=1;load();};
   $('reviewPrev').onclick=()=>{if(page>1){page--;load();window.scrollTo(0,0);}};
   $('reviewNext').onclick=()=>{if(page<totalPages){page++;load();window.scrollTo(0,0);}};

@@ -3,9 +3,11 @@
   const $ = id => document.getElementById(id);
   const auth = window.SJAuth;
   const course = document.body.dataset.course;
+  const overview = course==='all';
   const labels = {notes:'笔记',slides:'课件',exercises:'习题',other:'其他'};
+  const statuses = {pending:'待审核',approved:'已通过',rejected:'已退回',archived:'已下架'};
   const list = $('reviewRows');
-  let category = '', page = 1, revision = 0, delay, toastTimer;
+  let category = '', page = 1, revision = 0, delay, toastTimer, mine=false;
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -29,11 +31,94 @@
     clearTimeout(toastTimer);
     toastTimer=setTimeout(()=>$('notice').hidden=true,3200);
   }
+  const courseLink=id=>id==='all'?'/review':'/review/'+encodeURIComponent(id);
   $('copyPage').onclick = async () => {
-    const link = location.origin+'/review/'+course;
-    try { await navigator.clipboard.writeText(link); toast('课程链接已复制，可以发给同学了'); }
-    catch { window.prompt('复制这门课的资料链接',link); }
+    const link = location.origin+courseLink(course);
+    try { await navigator.clipboard.writeText(link); toast('链接已复制，可以发给同学了'); }
+    catch { window.prompt('复制资料链接',link); }
   };
+
+  const shelf=$('courseGrid');
+  const courseIcons={security:'shield',database:'data',cognition:'brain',graphics:'book'};
+  let courses=Array.from(shelf.children,a=>({id:a.pathname.split('/').pop(),name:a.textContent}));
+  if (!overview && !courses.some(c=>c.id===course)) courses.push({id:course,name:$('courseTitle').textContent});
+  let courseRequest=0;
+  const courseOptions=()=>courses.map(c=>new Option(c.name,c.id));
+  function expandCourses(expanded){
+    const more=$('moreCourses');
+    more.hidden=courses.length<=8;
+    more.textContent=expanded?'收起课程':'查看全部 '+courses.length+' 门课程';
+    more.setAttribute('aria-expanded',String(expanded));
+    shelf.classList.toggle('compact',!expanded);
+  }
+  $('moreCourses').onclick=()=>expandCourses($('moreCourses').getAttribute('aria-expanded')!=='true');
+  function showCourses() {
+    const chosen=$('uploadCourse').value;
+    $('uploadCourse').replaceChildren(new Option('选择课程',''),new Option('＋ 添加新课程','new'),...courseOptions());
+    $('uploadCourse').value=chosen;
+    $('switchCourse').replaceChildren(...courseOptions());
+    $('switchCourse').value=course;
+    if (!overview) return;
+    expandCourses($('moreCourses').getAttribute('aria-expanded')==='true');
+    $('collectionStats').textContent=courses.length+' 门课程 · '+courses.reduce((n,c)=>n+c.count,0)+' 份资料';
+    shelf.replaceChildren(...courses.map(c=>{
+      const card=el('div','course-card');
+      card.dataset.id=c.id;
+      const link=el('a','course-link');
+      link.href=courseLink(c.id);
+      link.append(icon(courseIcons[c.id]||'book'),el('b','',c.name),el('small','',c.count+' 份资料'));
+      card.append(link);
+      if(c.hasQuiz){
+        const quiz=el('a','quick-quiz','刷题');
+        quiz.href=link.pathname+'/quiz';
+        quiz.setAttribute('aria-label',c.name+'在线刷题');
+        card.append(quiz);
+      }
+      return card;
+    }));
+  }
+  async function loadCourses() {
+    const id=++courseRequest;
+    try {
+      const res=await fetch('/api/reviews/courses',{cache:'no-store'});
+      if (!res.ok) throw Error();
+      const data=await res.json();
+      if(id!==courseRequest)return;
+      courses=data.courses;
+      if(!overview && !courses.some(c=>c.id===course) && !mine) {
+        location.replace('/review');return;
+      }
+      $('courseError').hidden=true;
+      showCourses();
+    } catch {
+      if(id===courseRequest)$('courseError').hidden=false;
+    }
+  }
+  $('switchCourse').replaceChildren(...courseOptions());
+  $('switchCourse').value=course;
+  $('switchCourse').onchange=e=>location.assign(courseLink(e.target.value));
+  $('reloadCourses').onclick=loadCourses;
+
+  async function noteText(id) {
+    const res=await fetch('/api/reviews/'+id+'/text',{cache:'no-store'});
+    const body=await res.json();
+    if(!res.ok)throw Error(body.error||'笔记暂时无法打开，请稍后再试');
+    return body.text;
+  }
+  let reading=0;
+  async function preview(item) {
+    const id=++reading;
+    $('readTitle').textContent=item.title;
+    $('readContent').textContent='正在打开笔记…';
+    $('readDialog').showModal();
+    $('readDialog').scrollTop=0;
+    try {
+      const text=await noteText(item.id);
+      if (reading===id) $('readContent').textContent=text;
+    } catch(err) {if (reading===id) $('readContent').textContent=err.message;}
+  }
+  $('closeRead').onclick=()=>$('readDialog').close();
+  $('readDialog').onclose=()=>{reading++;$('readTitle').textContent='';$('readContent').textContent='';};
 
   function row(data) {
     const card = el('article','material');
@@ -41,14 +126,32 @@
     format.dataset.ext = data.ext;
     const info = el('div','info');
     const heading = el('div','file-heading');
+    const published=data.status==='approved';
+    if (mine) {
+      const state=el('span','submission-state',statuses[data.status]);
+      state.dataset.status=data.status;
+      heading.append(state);
+    }
     heading.append(el('h3','',data.title),el('span','file-category',labels[data.category]));
     info.append(heading);
     if (data.description) info.append(el('p','description',data.description));
-    info.append(el('p','file-meta',data.filename+' · '+formatSize(data.size)));
-    const author = el('a','author','@'+data.author);
-    author.href='/u/'+encodeURIComponent(data.author);
+    if (mine && data.reason) info.append(el('p','return-reason','审核意见 · '+data.reason));
+    const source=el('p','file-meta');
+    if(overview || mine) {
+      const label=el(published?'a':'span','source-course',data.courseName);
+      if(published)label.href=courseLink(data.course);
+      source.append(label,' · ');
+    }
+    source.append(data.isNote?'文字笔记':data.filename,' · '+formatSize(data.size));
+    info.append(source);
     const details = el('p','file-meta');
-    details.append(author,' · '+formatDate.format(data.createdAt)+' · '+data.downloads+' 次下载');
+    if(!mine){
+      const author = el('a','author','@'+data.author);
+      author.href='/u/'+encodeURIComponent(data.author);
+      details.append(author,' · ');
+    }
+    details.append(formatDate.format(data.createdAt));
+    if(published)details.append(' · '+data.downloads+' 次下载');
     info.append(details);
     const actions = el('div','file-actions');
     if (data.canDelete) {
@@ -57,23 +160,34 @@
       remove.onclick=()=>confirmWithdrawal(data);
       actions.append(remove);
     }
-    if ($('onlineQuiz').hasAttribute('href') && data.onlineQuiz && data.course===course) {
+    if (published && data.onlineQuiz) {
       const quiz = el('a','rc primary','在线刷题');
       quiz.prepend(icon('quiz'));
-      quiz.href=$('onlineQuiz').getAttribute('href');
+      quiz.href=courseLink(data.course)+'/quiz';
       actions.append(quiz);
     }
-    const download = el('a','rc get','下载');
-    download.prepend(icon('down'));
-    download.href='/api/reviews/'+data.id+'/download';
-    download.download=data.filename;
-    download.setAttribute('aria-label','下载 '+data.filename);
-    actions.append(download);
+    if (data.ext==='txt' && data.size<=131072 && (published || (data.canDelete && data.status!=='archived'))) {
+      const read=el('button','rc get','阅读');
+      read.onclick=()=>preview(data);
+      actions.append(read);
+    }
+    if (published) {
+      const download = el('a','rc get','下载');
+      download.prepend(icon('down'));
+      download.href='/api/reviews/'+data.id+'/download';
+      download.download=data.filename;
+      download.setAttribute('aria-label','下载 '+data.filename);
+      actions.append(download);
+    } else if (data.status==='rejected' && data.canDelete) {
+      const retry=el('button','rc primary','修改重投');
+      retry.onclick=()=>startUpload(false,data);
+      actions.append(retry);
+    }
     card.append(format,info,actions);
     return card;
   }
   function empty(failed=false) {
-    const filtered = category || $('query').value.trim() || $('mine').checked;
+    const filtered = category || $('query').value.trim();
     const block = el('div','empty');
     const glyph = el('div','empty-icon');
     glyph.append(icon(filtered||failed?'find':'folder'));
@@ -85,27 +199,29 @@
       block.append(retry);
     } else if (filtered) {
       block.append(el('h3','','没有找到符合条件的资料'));
-      const reset = el('button','inline-action','清除筛选，查看全部资料');
+      const reset = el('button','inline-action','清除筛选，查看全部');
       reset.onclick=resetList;
       block.append(reset);
     } else {
-      block.append(el('h3','','这门课还没有资料'));
-      const first = el('button','inline-action','上传第一份资料');
+      block.append(el('h3','',mine?'你还没有投稿':overview?'暂无公开资料':'这门课还没有资料'));
+      const first = el('button','inline-action','分享第一份资料');
       first.onclick=()=>startUpload();
-      const hint = el('p');
-      hint.append(first,'，或把课程链接发给同学一起整理。');
-      block.append(hint);
+      block.append(first);
     }
     list.replaceChildren(block);
   }
   async function load() {
     clearTimeout(delay);
     const current = ++revision;
-    const params = new URLSearchParams({course,category,page,q:$('query').value.trim(),sort:$('sort').value});
-    if ($('mine').checked) params.set('mine','1');
+    const params = new URLSearchParams({course:mine?'all':course,category,page,q:$('query').value.trim(),sort:$('sort').value});
+    if (mine) params.set('mine','1');
     list.setAttribute('aria-busy','true');
     try {
       const response = await fetch('/api/reviews?'+params,{cache:'no-store'});
+      if (current!==revision) return;
+      if (response.status===401 && mine) {
+        viewMine(false);toast('登录已过期，请重新登录查看投稿');await auth.refresh();return;
+      }
       if (!response.ok) throw Error();
       const data = await response.json();
       if (current!==revision) return;
@@ -135,12 +251,28 @@
   function resetList() {
     $('query').value='';
     $('sort').value='new';
-    $('mine').checked=false;
     choose('');
   }
+  function viewMine(active) {
+    mine=active;
+    history.replaceState(null,'',courseLink(course)+(mine?'?mine=1':''));
+    document.body.classList.toggle('my-reviews',mine);
+    $('myHeading').hidden=!mine;
+    $('listTitle').textContent=mine?'投稿记录':overview?'全部资料':'复习资料';
+    list.replaceChildren();
+    $('pages').hidden=true;
+    $('total').textContent='';
+    window.scrollTo(0,0);
+    resetList();
+  }
+  function openMine(){
+    auth.open({purpose:'登录后查看自己的投稿和审核意见。',resume:()=>viewMine(true)});
+  }
+  $('openMine').onclick=$('mySubmissions').onclick=openMine;
+  $('backToLibrary').onclick=()=>{viewMine(false);loadCourses();};
   for (const b of $('categories').children) b.onclick=()=>choose(b.dataset.value);
   $('query').oninput=()=>{ clearTimeout(delay); revision++; page=1; delay=setTimeout(load,200); };
-  $('sort').onchange=$('mine').onchange=()=>{page=1;load();};
+  $('sort').onchange=()=>{page=1;load();};
   for (const delta of [-1,1]) $(delta===1?'next':'prev').onclick=()=>{
     page+=delta;
     load();
@@ -148,11 +280,13 @@
   };
 
   const dialog = $('uploadDialog'), form = $('uploadForm');
-  let selected=null, lastAutoTitle='', sending=false, draftOwner=null;
+  let selected=null,lastAutoTitle='',sending=false,draftOwner=null,categoryChanged=false;
+  let editing=null,textMode=false;
   function selectFile(file) {
     selected=null;
-    $('fileName').textContent='点击选择或拖入文件';
-    $('fileDetails').textContent='每份最多 50 MB';
+    const reuse=editing&&!editing.isNote;
+    $('fileName').textContent=reuse?editing.filename:'点击选择或拖入文件';
+    $('fileDetails').textContent=reuse?'保留原文件，点击可替换':'每份最多 50 MB';
     $('uploadError').textContent='';
     if (!file) return;
     if (file.size<1 || file.size>50*1024*1024) { $('uploadError').textContent='请选择非空文件，每份最多 50 MB';return; }
@@ -165,22 +299,75 @@
       lastAutoTitle=file.name.replace(/\.[^.]+$/,'').slice(0,80);
       $('uploadName').value=lastAutoTitle;
     }
-    if (!category && !categoryChanged) $('uploadCategory').value=ext==='pptx'?'slides':/习题|练习|试卷|真题/.test(file.name)?'exercises':'notes';
+    if (!category && !categoryChanged && !editing) $('uploadCategory').value=ext==='pptx'?'slides':/习题|练习|试卷|真题/.test(file.name)?'exercises':'notes';
   }
-  let categoryChanged=false;
+  function changeCourse(){
+    const isNew=$('uploadCourse').value==='new';
+    $('newCourseFields').hidden=!isNew;
+    $('courseName').required=isNew;
+    $('courseName').disabled=!isNew;
+  }
+  $('uploadCourse').onchange=changeCourse;
   $('uploadCategory').onchange=()=>{categoryChanged=true;};
-  function clearForm() {
-    form.reset();lastAutoTitle='';draftOwner=null;categoryChanged=false;selectFile(null);
+  for(const btn of document.querySelectorAll('.suggestions button'))btn.onclick=()=>{
+    $('courseName').value=btn.textContent;
+    $('courseName').focus();
+  };
+  function showText(active){
+    textMode=active;
+    $('fileMode').hidden=active;
+    $('textMode').hidden=!active;
+    $('noteBody').required=active;
+    $('byFile').setAttribute('aria-pressed',String(!active));
+    $('byText').setAttribute('aria-pressed',String(active));
+    $('uploadName').placeholder=active?'例如：二叉树的三种遍历方式':'选择文件后自动填写，可修改';
+    $('uploadError').textContent='';
   }
-  function startUpload() {
-    auth.open({purpose:'登录后可向「'+$('courseTitle').textContent+'」分享资料，确认上传后所有人都能下载。',resume:()=>{
-      if (draftOwner!==auth.user.id) clearForm();
-      draftOwner=auth.user.id;
-      if (!selected) $('uploadCategory').value=category || 'notes';
-      dialog.showModal();
+  $('byFile').onclick=()=>showText(false);
+  $('byText').onclick=()=>showText(true);
+  $('noteBody').oninput=()=>$('bodyCount').textContent=$('noteBody').value.length+' / 20000';
+  function clearForm() {
+    form.reset();lastAutoTitle='';draftOwner=null;categoryChanged=false;editing=null;
+    $('editReason').hidden=true;$('editReason').textContent='';
+    selectFile(null);showText(false);$('noteBody').oninput();
+  }
+  function startUpload(newCourse=false,item=null) {
+    const originalOwner=auth.user?.id;
+    auth.open({purpose:'登录后可以分享文件或直接写笔记，管理员审核通过后公开。',resume:async()=>{
+      if(item && originalOwner!==auth.user.id)return;
+      if (draftOwner!==auth.user.id) {
+        clearForm();
+        const owner=auth.user.id;
+        let text='';
+        if(item?.isNote) {
+          try {text=await noteText(item.id);}
+          catch (e) {toast(e.message);return;}
+        }
+        if(owner!==auth.user?.id || dialog.open)return;
+        draftOwner=owner;editing=item;
+        $('uploadTitle').textContent=item?'修改后重新投稿':'分享复习资料';
+        $('uploadCourse').replaceChildren(new Option('选择课程',''),new Option('＋ 添加新课程','new'),...courseOptions());
+        let target=newCourse?'new':overview?'':course;
+        if(item) {
+          target=courses.some(c=>c.id===item.course)?item.course:'new';
+          $('courseName').value=item.courseName;
+          $('uploadName').value=item.title;
+          $('uploadDescription').value=item.description;
+          $('editReason').hidden=!item.reason;
+          $('editReason').textContent='退回原因 · '+item.reason;
+          $('noteBody').value=text;$('noteBody').oninput();
+          selectFile(null);
+          showText(item.isNote);
+        }
+        $('uploadCourse').value=target;
+        changeCourse();
+        $('uploadCategory').value=item?.category || category || 'notes';
+      }
+      dialog.showModal();dialog.scrollTop=0;
     }});
   }
-  $('openUpload').onclick=startUpload;
+  $('openUpload').onclick=$('shareAgain').onclick=()=>startUpload();
+  $('addCourse').onclick=()=>startUpload(true);
   $('closeUpload').onclick=$('cancelUpload').onclick=()=>{if(!sending){dialog.close();clearForm();}};
   dialog.oncancel=e=>{if(sending)e.preventDefault();else clearForm();};
   $('file').onchange=e=>selectFile(e.target.files[0]);
@@ -196,6 +383,7 @@
   const chunkSize=768*1024;
   async function sendFile(body) {
     const file=body.get('file');
+    if (!file) return sendPart(body,null,0,1,1);
     if (file.size<=chunkSize) return sendPart(body,null,0,file.size,file.size);
     const id=crypto.randomUUID();
     // Only replace the file after each acknowledgement, keeping the original metadata.
@@ -239,25 +427,34 @@
   }
   form.onsubmit=async e=>{
     e.preventDefault();
-    if (sending) return;
-    if (!selected) { $('uploadError').textContent='请先选择文件';return; }
+    if(sending || auth.user?.id!==draftOwner)return;
     const body=new FormData(form);
-    body.set('file',selected);body.set('course',course);
+    body.delete('file');body.delete('body');
+    if(!body.get('title').trim()){ $('uploadError').textContent='请填写资料标题';return; }
+    if(body.get('course')==='new' && Array.from(body.get('courseName').trim()).length<2) {
+      $('uploadError').textContent='请填写至少 2 字的课程名称';return;
+    }
+    if(editing)body.set('resubmit',String(editing.id));
+    if(textMode) {
+      if(!$('noteBody').value.trim()) { $('uploadError').textContent='请写下笔记正文';return; }
+      body.set('body',$('noteBody').value);
+    } else if(selected)body.set('file',selected);
+    else if(!editing || editing.isNote){ $('uploadError').textContent='请先选择文件';return; }
     sending=true;
     $('uploadError').textContent='';
     $('uploadProgress').value=0;$('uploadProgress').hidden=false;
     $('uploadFields').disabled=$('submitUpload').disabled=$('closeUpload').disabled=$('cancelUpload').disabled=true;
-    $('submitUpload').textContent='正在上传…';
+    $('submitUpload').textContent='正在提交…';
     try {
       if (!(await sendFile(body))) {
         dialog.close();await auth.refresh();startUpload();return;
       }
-      dialog.close();clearForm();resetList();toast('已上传到「'+$('courseTitle').textContent+'」');
+      dialog.close();clearForm();viewMine(true);toast('已提交审核，可在「我的投稿」查看进度');
     } catch (err) { $('uploadError').textContent=err.message; }
     finally {
       sending=false;
       $('uploadFields').disabled=$('submitUpload').disabled=$('closeUpload').disabled=$('cancelUpload').disabled=false;
-      $('uploadProgress').hidden=true;$('submitUpload').textContent='确认上传';
+      $('uploadProgress').hidden=true;$('submitUpload').textContent='提交审核';
     }
   };
 
@@ -271,18 +468,32 @@
         const res=await fetch('/api/reviews/'+data.id,{method:'DELETE',headers:{'X-SJ-CSRF':auth.csrf}});
         const result=await res.json();
         toast(res.ok?'已撤回这份资料':result.error);
+        if(res.ok)loadCourses();
       } catch { toast('撤回失败，请刷新后重试'); }
       finally { modal.close();$('withdraw').disabled=false;load(); }
     };
     modal.showModal();
   }
+  let viewer;
   function authChanged() {
-    $('mineLabel').hidden=!auth.user;
-    if(!auth.user) $('mine').checked=false;
-    load();
+    if(viewer===auth.user?.id)return;
+    viewer=auth.user?.id;
+    for(const modal of [dialog,$('readDialog'),$('withdrawDialog')])if(modal.open)modal.close();
+    $('withdrawName').textContent='';
+    if (viewer && draftOwner && viewer!==draftOwner)clearForm();
+    if(mine)viewMine(false);
+    else load();
   }
   document.addEventListener('sj:logout',clearForm);
   document.addEventListener('sj:auth-change',authChanged);
-  window.addEventListener('pageshow',e=>{if(e.persisted)auth.refresh();});
-  authChanged();
+  window.addEventListener('pageshow',async e=>{if(e.persisted){await auth.refresh();loadCourses();load();}});
+  if(overview){
+    $('listTitle').textContent='全部资料';
+  }
+  const params=new URLSearchParams(location.search);
+  loadCourses();load();
+  if(params.get('upload')==='1'){
+    history.replaceState(null,'',courseLink(course));
+    startUpload(params.get('new')==='1');
+  } else if(params.get('mine')==='1')openMine();
 })();

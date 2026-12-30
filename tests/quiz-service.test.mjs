@@ -50,7 +50,7 @@ async function fixture(t) {
 
   db.exec("CREATE TABLE site_users(id INTEGER PRIMARY KEY, username TEXT, disabled INTEGER DEFAULT 0);" +
     "INSERT INTO site_users(id,username) VALUES (1,'sj_review'),(2,'peer');" +
-    "CREATE TABLE review_materials(id INTEGER PRIMARY KEY, user_id INTEGER DEFAULT 1, hidden INTEGER DEFAULT 0," +
+    "CREATE TABLE review_materials(id INTEGER PRIMARY KEY, user_id INTEGER DEFAULT 1, hidden INTEGER DEFAULT 0, status TEXT DEFAULT 'approved'," +
     " course TEXT, category TEXT, filename TEXT, ext TEXT, digest TEXT, storage TEXT, size INTEGER);");
   const insert = db.prepare('INSERT INTO review_materials(course,category,filename,ext,digest,storage,size) VALUES(?,?,?,?,?,?,?)');
   const attachments = [];
@@ -132,6 +132,8 @@ test('quiz service returns JSON and separate images, with HEAD, gzip and format-
 test('hidden, disabled, unpinned and withdrawn records cannot reuse cached quizzes or images', async t => {
   const {call, db} = await fixture(t);
   for (const change of [
+    "UPDATE review_materials SET status='pending' WHERE course='security'",
+    "UPDATE review_materials SET status='rejected' WHERE course='security'",
     "UPDATE review_materials SET hidden=1 WHERE course='security'",
     'UPDATE site_users SET disabled=1 WHERE id=1',
     "UPDATE review_materials SET user_id=2 WHERE course='security'",

@@ -1,3 +1,4 @@
+import {createAccount} from '../admin-service.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -91,13 +92,14 @@ async function fixture(t) {
     assert.equal(result.page, 1);
     assert.ok(result.pageSize > 0);
     assert.equal(result.items.length, Math.min(result.total, result.pageSize));
-    for (const item of result.items) assert.equal(item.course, course);
+    if (course!=='all') for (const item of result.items) assert.equal(item.course, course);
     return result;
   }
 
   function submit(session, record, headers) {
     const form = new FormData();
     for (const field of ['course', 'title', 'description', 'category']) form.set(field, record[field]);
+    for (const key of ['courseName','body','resubmit','status']) if (key in record) form.set(key,record[key]);
     if (record.filename) form.set('file', new Blob([record.text], {type: record.type || 'text/plain'}), record.filename);
     return request('/api/reviews', {method: 'POST', session, body: form, headers});
   }
@@ -108,6 +110,19 @@ async function fixture(t) {
       'X-Review-Id': id,
       'Content-Range': 'bytes ' + start + '-' + (start + part.length - 1) + '/' + total
     });
+  }
+
+  let adminHeaders;
+  async function moderate(id, action='approve', reason='') {
+    if(!adminHeaders) {
+      const password=randomUUID();
+      await fs.writeFile(path.join(data,'admin-auth.json'),JSON.stringify(await createAccount(password)));
+      const login=await request('/api/admin/login',{method:'POST',body:{username:'admin',password}});
+      assert.equal(login.status,200);
+      adminHeaders={Cookie:login.headers.get('set-cookie').split(';')[0],'X-CSRF-Token':(await login.json()).csrf};
+    }
+    const res=await request('/api/admin/reviews/'+id+'/'+action,{method:'POST',headers:{...adminHeaders},body:{reason}});
+    assert.equal(res.status,200,await res.text());
   }
 
   async function upload(session, record) {
@@ -124,10 +139,12 @@ async function fixture(t) {
     assert.equal(item.author?.username ?? item.author, session.username);
     assert.equal(item.downloads, 0);
     assert.equal(item.canDelete, true);
+    assert.equal(item.status,'pending');
+    await moderate(item.id);
     return item.id;
   }
 
-  return {request, auth, list, submit, upload, chunk};
+  return {request, auth, list, submit, upload, chunk, moderate};
 }
 
 const courses = {security: '计算机安全导论', database: '数据库系统', cognition: '脑与认知科学', graphics: '计算机图形学'};
@@ -215,7 +232,7 @@ test('review pages and downloads are public, but uploads and deletion track the 
 });
 
 test('cognition PDF notes are listed only in their course and download byte-for-byte', async t => {
-  const {request, auth, list, submit} = await fixture(t);
+  const {request, auth, list, submit, moderate} = await fixture(t);
   const pdf = {
     course: 'cognition', category: 'notes', title: '脑与认知科学期末复习', description: '考点与例题',
     filename: '脑与认知科学.pdf', type: 'application/pdf',
@@ -226,6 +243,8 @@ test('cognition PDF notes are listed only in their course and download byte-for-
   const {item} = await response.json();
   assert.equal(item.course, pdf.course);
   assert.equal(item.ext, 'pdf');
+  assert.equal((await list(pdf.course)).total,0);
+  await moderate(item.id);
   const results = await list(pdf.course, {q: '脑与认知科学', category: pdf.category});
   assert.deepEqual(results.items.map(row => row.id), [item.id]);
   assert.equal(results.items[0].filename, pdf.filename);
@@ -305,7 +324,7 @@ test('a publisher cannot replace a pinned database file by reusing its name', as
 });
 
 test('multipart review chunks are private until the owner completes a byte-exact upload in order', async t => {
-  const {request, auth, list, chunk} = await fixture(t);
+  const {request, auth, list, chunk, moderate} = await fixture(t);
   const owner = await auth('chunk_author');
   const other = await auth('chunk_peer');
   const id = randomUUID();
@@ -340,6 +359,8 @@ test('multipart review chunks are private until the owner completes a byte-exact
   assert.equal(item.size, bytes.length);
   assert.equal(item.author, owner.username);
   for (const key of ['filename', 'course', 'category', 'title', 'description']) assert.equal(item[key], record[key]);
+  assert.equal((await list(record.course)).total,0);
+  await moderate(item.id);
   assert.deepEqual((await list(record.course)).items.map(row => row.id), [item.id]);
   const file = await request('/api/reviews/' + item.id + '/download');
   assert.equal(file.status, 200);
@@ -370,4 +391,100 @@ test('chunked uploads enforce the total size limit and reject unauthorized HTML 
     assert.ok([400, 403, 415, 422].includes(response.status), filename + ' returned ' + response.status);
   }
   assert.equal((await list(notes.course)).total, 0);
+});
+
+test('custom subjects and typed notes stay private through rejection, revision and moderation', async t => {
+  const {request,auth,list,submit,moderate}=await fixture(t);
+  const owner=await auth('review_student'), peer=await auth('review_other');
+  const record={course:'new',courseName:'高数',title:'导数公式',category:'notes',description:'第一章',body:'导数\n示例: x² → 2x'};
+  const catalog=async()=> (await (await request('/api/reviews/courses')).json()).courses;
+  assert.equal((await request('/review')).status,200);
+  for(const input of [{courseName:'<script>'},{courseName:'  '},{courseName:'数'.repeat(31)},{body:'  '},{body:'字'.repeat(20001)},{status:'approved'}]){
+    assert.equal((await submit(owner,{...record,...input})).status,400);
+  }
+  const {item}=await (await submit(owner,record)).json();
+  assert.equal(item.isNote,true);
+  assert.match(item.course,/^c-[a-f0-9]{16}$/);
+  assert.equal(item.courseName,'高等数学');
+  assert.equal(item.status,'pending');
+  const route='/api/reviews/'+item.id;
+  assert.equal((await list('all')).total,0);
+  assert.equal((await list('all',{mine:'1'},peer)).total,0);
+  assert.equal((await catalog()).length,4);
+  assert.equal((await request('/review/'+item.course)).status,404);
+  for(const session of [undefined,peer]) for(const suffix of ['/download','/text']) {
+    assert.equal((await request(route+suffix,{session})).status,404);
+  }
+  assert.equal((await request(route+'/download',{session:owner})).status,404);
+  assert.equal((await (await request(route+'/text',{session:owner})).json()).text,record.body);
+  await moderate(item.id,'reject','请补充例题');
+  assert.equal((await list('all',{mine:'1'},owner)).items[0].reason,'请补充例题');
+  const revision={...record,body:'x³ → 3x²',resubmit:item.id};
+  assert.equal((await submit(peer,revision)).status,409);
+  const updated=(await (await submit(owner,revision)).json()).item;
+  assert.notEqual(updated.id,item.id);
+  assert.equal(updated.status,'pending');
+  assert.equal((await request(route+'/text',{session:owner})).status,404);
+  assert.equal((await list('all')).total,0);
+  await moderate(updated.id);
+  assert.equal((await submit(owner,{...revision,resubmit:updated.id})).status,409);
+  assert.equal((await list('all',{q:'高数'})).items[0].id,updated.id);
+  assert.equal((await list('all',{q:'高等数学'})).items[0].id,updated.id);
+  assert.equal((await list('all',{q:'计算机图形学'})).total,0);
+  assert.equal((await list(updated.course)).total,1);
+  assert.equal((await request('/review/'+updated.course)).status,200);
+  assert.equal((await request('/review/'+updated.course+'/quiz')).status,404);
+  assert.equal((await catalog()).at(-1).count,1);
+  const link='/api/reviews/'+updated.id;
+  assert.equal((await (await request(link+'/text')).json()).text,revision.body);
+  assert.equal(await (await request(link+'/download')).text(),revision.body);
+  const other=(await (await submit(peer,{...record,courseName:'高等数学'})).json()).item;
+  assert.equal(other.course,updated.course);
+  assert.equal((await catalog()).at(-1).count,1);
+  await moderate(updated.id,'archive');
+  assert.equal((await catalog()).length,4);
+  assert.equal((await request('/review/'+updated.course)).status,404);
+  assert.equal((await request(link+'/text')).status,404);
+  assert.equal((await list('all',{mine:'1'},owner)).items[0].status,'archived');
+  await moderate(updated.id,'restore');
+  assert.equal((await catalog()).at(-1).count,1);
+});
+
+test('multipart custom subject is fixed across chunks and returned files can be revised without another upload',async t=>{
+  const {auth,request,chunk,submit,moderate,list}=await fixture(t);
+  const learner=await auth('revision_test'),id=randomUUID();
+  const record={...notes,course:'new',courseName:'数据结构',text:Buffer.alloc(chunkSize+123,65)};
+  assert.equal((await chunk(learner,record,id,0)).status,202);
+  assert.equal((await chunk(learner,{...record,courseName:'算法设计'},id,chunkSize)).status,409);
+  const {item}=await (await chunk(learner,record,id,chunkSize)).json();
+  await moderate(item.id,'reject','请改标题');
+  const {item:rev}=await (await submit(learner,{...record,filename:'',title:'栈与队列',resubmit:item.id})).json();
+  assert.equal(rev.status,'pending');
+  assert.equal((await list('all')).total,0);
+  await moderate(rev.id);
+  const url='/api/reviews/'+rev.id;
+  assert.equal((await request(url+'/text')).status,400);
+  assert.deepEqual(Buffer.from(await (await request(url+'/download')).arrayBuffer()),record.text);
+});
+
+test('one-time migration preserves the library and archive without approving pending rows after restart',async t=>{
+  const {DatabaseSync}=await import('node:sqlite');
+  const {createReviews}=await import('../scripts/reviews.mjs');
+  const db=new DatabaseSync(':memory:');
+  const dataDir=await fs.mkdtemp(path.join(os.tmpdir(),'sj-review-migrate-'));
+  t.after(async()=>{
+    db.close();
+    assert.ok(path.basename(dataDir).startsWith('sj-review-migrate-'));
+    await fs.rm(dataDir,{recursive:true,force:true,maxRetries:3});
+  });
+  db.exec("CREATE TABLE site_users(id INTEGER PRIMARY KEY,username TEXT,disabled INTEGER);"+
+    "INSERT INTO site_users VALUES (1,'student',0);"+
+    "CREATE TABLE review_materials(id INTEGER PRIMARY KEY,user_id INTEGER,course TEXT,category TEXT,filename TEXT,ext TEXT,digest TEXT,storage TEXT,size INTEGER,hidden INTEGER,created_at INTEGER);"+
+    "INSERT INTO review_materials VALUES (1,1,'security','notes','a.txt','txt','abc','aaa',1,0,1),(2,1,'database','notes','b.txt','txt','bcd','bbb',1,1,2)");
+  const opts={db,dataDir,users:{},limited:()=>false};
+  await createReviews(opts);
+  db.exec("INSERT INTO review_materials(id,user_id,course,hidden) VALUES(3,1,'graphics',0)");
+  await createReviews(opts);
+  const rows=db.prepare('SELECT hidden,status FROM review_materials ORDER BY id').all();
+  assert.deepEqual(rows.map(r=>[r.hidden,r.status]),[[0,'approved'],[1,'approved'],[0,'pending']]);
 });

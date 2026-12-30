@@ -200,8 +200,68 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 @media(min-width:961px){#gameRanks{max-height:212px;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#b6b9df #eef1f8}.rank-line{scroll-snap-align:start}}
 
-#reviewList h3{margin:0;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
-#reviewList .content-meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-#reviewList .content-actions button{min-height:36px;padding:7px 14px;font-size:13px}
-#reviewList .content-item{align-items:center}
+#mailSettings{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;margin-bottom:16px;background:white;color:var(--dark);border:1px solid var(--line);border-radius:13px;text-align:left}
+#mailSettings:hover{border-color:var(--green)}
+#mailSettings .ad-icon{color:var(--green);background:var(--soft);width:38px;height:38px;padding:8px;border-radius:10px}
+#mailSettings span{min-width:0;overflow-wrap:anywhere}
+#mailSettings small{display:block;color:var(--muted);font-size:13px}
+#mailSettings b{margin-left:auto;white-space:nowrap;color:var(--green);font-size:13px}
+#mailDialog{width:440px;max-height:90dvh;overflow:auto;padding:clamp(18px,5vw,28px)}
+#mailDialog h2{font-size:20px;margin:4px 0 8px}
+#mailDialog p,#mailDialog label{color:#4b5873;font-size:14px;line-height:1.75;overflow-wrap:anywhere}
+#mailDialog label{font-weight:600}
+#mailDialog input,#mailDialog button{width:100%;font-size:16px;min-height:44px}
+#mailDialog button{font-size:14px}
+#mailDialog .dialog-close{width:44px;font-size:24px}
+#mailDialog .full,#mailSent{margin-top:15px}
+#mailDialog #mailHint{margin-top:5px;font-size:13px;color:var(--muted)}
+#mailError:not(:empty){margin-top:10px}
+#mailSent{padding:10px 12px;border-radius:9px;background:var(--soft)}
+#mailDisable{color:#9d361d}
+
+/* Course submission queue */
+#reviewBadge{min-width:22px;padding:0 5px;margin-left:auto;background:#ffecd0;color:#974109;border-radius:12px;font-size:12px;text-align:center}
+#reviewNotice{width:100%;margin:0 0 14px;padding:12px 16px;text-align:left;font-weight:600;color:#813807;background:#fff2dc;border:1px solid #ffdcb5;border-radius:12px}
+#reviewNotice:hover{background:#ffe7c4}
+#reviewsView .intro{font-size:14px;color:var(--muted);margin-bottom:14px}
+#reviewsView .filters{display:grid;grid-template-columns:minmax(0,270px) minmax(0,140px);margin-bottom:14px}
+#reviewsView select{min-height:44px;font-size:14px;text-overflow:ellipsis}
+#reviewList h3{margin:5px 0;font-size:17px;line-height:1.55}
+.review-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px}
+.review-entry+.review-entry{border-top:1px solid var(--line)}
+.review-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+.review-meta,.review-controls,.review-file{display:flex;gap:8px;align-items:center}
+.review-meta{flex-wrap:wrap;font-size:12px;color:var(--muted);gap:5px 11px}
+.review-meta strong{background:var(--soft);color:var(--green);padding:2px 9px;border-radius:6px}
+.review-meta strong.waiting{background:#fff0d8;color:#903c07}
+.review-meta b{font-size:13px;color:#3d4968}
+.review-description,.review-return{font-size:14px;white-space:pre-wrap}
+.review-description{color:#424e69}
+.review-return{color:#8d3218;background:#fff1ed;border-radius:8px;padding:8px 12px;margin-top:4px}
+.review-file{width:fit-content;max-width:100%;font-size:13px;min-height:42px;color:var(--green)}
+.review-file strong{white-space:nowrap}
+.review-file span{color:#536584;min-width:0}
+.review-file:hover,.review-text summary:hover{text-decoration:underline}
+.review-text{margin-bottom:5px}
+.review-text summary{cursor:pointer;font-weight:600;color:var(--green);padding:7px 0}
+.review-text div{white-space:pre-wrap;background:var(--bg);padding:12px 14px;border-radius:8px;max-height:55vh;overflow:auto;font-size:15px;line-height:1.8}
+.review-controls button,#reviewDialog button,#reviewsView .pagination button{min-height:44px;font-size:14px;padding:8px 14px}
+#reviewDialog{width:440px;max-height:90dvh;overflow:auto}
+#reviewTarget,#reviewDialog label{color:#454f69;font-size:14px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+#reviewReason{font-size:16px;min-height:100px}
+#reviewError:not(:empty){margin-top:9px}
 #confirmText{overflow-wrap:anywhere}
+@media(max-width:940px){
+ .review-entry{display:block;padding:15px}
+ .review-controls{justify-content:flex-end;margin-top:8px}
+}
+@media(max-width:760px){
+ [data-view=reviews]{position:relative}
+ #reviewBadge{position:absolute;right:0;top:1px;font-size:0;padding:0;background:#e0581b;min-width:7px;height:7px}
+ #reviewsView .filters{grid-template-columns:minmax(0,1fr) 110px}
+ #reviewsView select{font-size:16px;padding:8px}
+ #reviewsView .pagination{padding:10px 14px}
+ #reviewsView .pagination button{font-size:12px;padding:8px 9px}
+ .review-controls button{flex:1;padding-inline:6px}
+ #reviewDialog{padding:19px}
+}

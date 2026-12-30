@@ -58,7 +58,7 @@ export async function createReviewParts(dir) {
     const {id,start,end,total}=part;
     const {course,category,title,description,filename,bytes}=data;
     if (bytes.length!==end-start+1) throw fail(400,'文件分段不完整，请重新上传');
-    const key=JSON.stringify([id,total,course,category,title,description,filename]);
+    const key=JSON.stringify([id,total,course,data.courseName,data.resubmit,category,title,description,filename]);
     let entry=active.get(userId);
     if (!start) {
       if (entry) { active.delete(userId);await forget(entry); }

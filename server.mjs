@@ -11,7 +11,7 @@ import {createDrawingGame} from './scripts/draw-game.mjs';
 import {createMahjongGame} from './scripts/mahjong-game.mjs';
 import {createLandlordGame} from './scripts/landlord-game.mjs';
 import {createGameFeedback} from './scripts/game-feedback.mjs';
-import {createReviews, reviewCourses} from './scripts/reviews.mjs';
+import {createReviews} from './scripts/reviews.mjs';
 import {createGrowthTracking} from './scripts/growth-metrics.mjs';
 import {createXiaoji} from './scripts/xiaoji.mjs';
 import {createFriendFeed} from './scripts/friend-feed.mjs';
@@ -23,6 +23,7 @@ import {ensureDiscussions,discussionText,readDiscussions} from './scripts/discus
 import {createAnalytics} from './scripts/analytics.mjs';
 import {createGameUsage} from './scripts/game-usage.mjs';
 import { createAdminService } from './admin-service.mjs';
+import {createEmailService} from './scripts/email-verification.mjs';
 import {createUserAuth} from './scripts/user-auth.mjs';
 import {findReplyTarget,readPublicComments} from './scripts/comment-threads.mjs';
 import {renderPostShareHtml} from './scripts/post-sharing.mjs';
@@ -369,9 +370,10 @@ async function api(req, res, url) {
   return send(res, 404, { error: 'not found' });
 }
 
-const users = createUserAuth({db,origin:SITE_ORIGIN,localHttp,trustProxy:TRUST_PROXY});
+const emailService=await createEmailService({db,dataDir:DATA});
+const users = createUserAuth({db,emailService,origin:SITE_ORIGIN,localHttp,trustProxy:TRUST_PROXY});
 const xiaoji=createXiaoji({db,dataDir:DATA});
-const admin = createAdminService({ db, dataDir: DATA, publicDir: PUBLIC, origin: SITE_ORIGIN, allowLocalHttp: localHttp, trustProxy: TRUST_PROXY, automaticTopic: todayTopic,assistant:xiaoji });
+const admin = createAdminService({ db, emailService, dataDir: DATA, publicDir: PUBLIC, origin: SITE_ORIGIN, allowLocalHttp: localHttp, trustProxy: TRUST_PROXY, automaticTopic: todayTopic,assistant:xiaoji });
 
 ensureDiscussions(db);
 ensureCommunity(db);ensureWallTitles(db);ensurePostRequests(db);
@@ -414,14 +416,17 @@ async function handler(req, res) {
   if (admin.handlePublic(req, res)) return;
   const url = new URL(req.url, 'http://x');
   if (await reviews.handle(req,res,url)) return;
-  const [,course,quiz] = /^\/review\/([a-z]+)(\/quiz)?\/?$/.exec(url.pathname) || [];
-  const hasQuiz = ['security','database','graphics'].includes(course);
-  if (course && Object.hasOwn(reviewCourses,course) && (!quiz || hasQuiz) && ['GET','HEAD'].includes(req.method)) {
-    const name = reviewCourses[course];
+  const overview=['/review','/review/','/review.html'].includes(url.pathname);
+  const [,course,quiz] = overview ? [null,'all'] : /^\/review\/([a-z]+|c-[a-f0-9]{16})(\/quiz)?\/?$/.exec(url.pathname) || [];
+  const hasQuiz = reviews.hasQuiz(course);
+  const courseName = overview?'期末复习':course && reviews.courseName(course);
+  if (courseName && (!quiz || hasQuiz) && ['GET','HEAD'].includes(req.method)) {
+    const name = courseName.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
     const html = (await readFile(path.join(PUBLIC,quiz?'quiz.html':'review.html'),'utf8'))
       .replace('{{quizHref}}',hasQuiz ? 'href="/review/'+course+'/quiz"' : 'hidden')
       .replace('{{uploadStyle}}',hasQuiz ? 'subtle' : 'primary')
-      .replaceAll('{{course}}',course).replaceAll('{{courseName}}',name)
+      .replace('{{pageTitle}}',()=>overview?'期末复习资料库':name+'复习资料')
+      .replaceAll('{{course}}',course).replaceAll('{{courseName}}',()=>name)
       .replace('{{'+course+'Current}}','aria-current="page"').replace(/{{\w+Current}}/g,'');
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache',
       'Content-Length':Buffer.byteLength(html),'X-Frame-Options':'SAMEORIGIN',
@@ -430,9 +435,6 @@ async function handler(req, res) {
   }
   if (url.pathname==='/quiz.html') {
     res.writeHead(302,{Location:'/review/security/quiz'});return res.end();
-  }
-  if (['/review','/review/','/review.html'].includes(url.pathname)) {
-    res.writeHead(302,{Location:'/review/security'});return res.end();
   }
   // Attribute real public page entries, excluding missing/archived posts and lab frames.
   if(!/^\/post\//.test(url.pathname)||db.prepare("SELECT 1 FROM posts p WHERE p.id=? AND NOT EXISTS(SELECT 1 FROM admin_archive a WHERE a.kind='post' AND a.item_id=p.id)").get(Number(url.pathname.split('/')[2])||0))growth.capture(req,res,url);
