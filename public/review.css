@@ -1,7 +1,10 @@
 /* Course library. Keep the site's account, theme and navigation components. */
 .review-page { --art-light:#8e97ff; --art-dark:#3a36bd; --hero-a:#3b32bb; --hero-b:#695df3; --hero-c:#9488ff; }
 .review-page[data-course=database] { --art-light:#45d5cd; --art-dark:#066882; --hero-a:#075e79; --hero-b:#07868c; --hero-c:#4ec5c8; }
-.review-page[data-course=security] .for-database,.review-page[data-course=database] .for-security,.review-page [hidden] {display:none!important}
+.review-page[data-course=cognition] { --art-light:#eb97be; --art-dark:#933568; --hero-a:#792453; --hero-b:#a33974; --hero-c:#dd79ab; }
+.review-page:not([data-course=security]) .for-security,
+.review-page:not([data-course=database]) .for-database,
+.review-page:not([data-course=cognition]) .for-cognition,.review-page [hidden] {display:none!important}
 .review-page :is(button,select) {cursor:pointer}
 .review-page button:disabled {cursor:default;opacity:.53}
 .review-page .ri {width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
@@ -128,6 +131,9 @@ html:is([data-appearance=night],[data-appearance=forest],[data-appearance=sunset
   .file-actions {grid-column:1/-1;justify-content:flex-end}
   .library-foot {text-align:left;font-size:12px;margin:14px 5px}
   .review-dialog {padding:20px}
+}
+@media(max-width:410px) {
+  .courses .ri {display:none}
 }
 @media(max-width:370px) {
   .courses a {font-size:13px}

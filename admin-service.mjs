@@ -1,3 +1,4 @@
+import {reviewCourses} from './scripts/reviews.mjs';
 import {readDashboard} from './scripts/admin-dashboard.mjs';
 import {ensureWallTitles,attachWallTitles} from './scripts/wall-titles.mjs';
 import {ensurePostHearts,readPostHeartPeople} from './scripts/post-hearts.mjs';
@@ -112,7 +113,7 @@ export function createAdminService({db,dataDir,publicDir,origin='https://example
           const {limit,page}=pagination(url);
           const state=url.searchParams.get('state')||'all',course=url.searchParams.get('course')||'';
           if(!['all','visible','archived'].includes(state))throw failure(400,'无效状态');
-          if(course&&!['security','database'].includes(course))throw failure(400,'无效课程');
+          if(course&&!Object.hasOwn(reviewCourses,course))throw failure(400,'无效课程');
           const filters=[],args=[];
           if(state==='visible')filters.push('r.hidden=0 AND u.disabled=0');
           if(state==='archived')filters.push('r.hidden=1');

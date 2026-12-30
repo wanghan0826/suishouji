@@ -11,7 +11,7 @@ import {createDrawingGame} from './scripts/draw-game.mjs';
 import {createMahjongGame} from './scripts/mahjong-game.mjs';
 import {createLandlordGame} from './scripts/landlord-game.mjs';
 import {createGameFeedback} from './scripts/game-feedback.mjs';
-import {createReviews} from './scripts/reviews.mjs';
+import {createReviews, reviewCourses} from './scripts/reviews.mjs';
 import {createGrowthTracking} from './scripts/growth-metrics.mjs';
 import {createXiaoji} from './scripts/xiaoji.mjs';
 import {createFriendFeed} from './scripts/friend-feed.mjs';
@@ -414,9 +414,9 @@ async function handler(req, res) {
   if (admin.handlePublic(req, res)) return;
   const url = new URL(req.url, 'http://x');
   if (await reviews.handle(req,res,url)) return;
-  if (/^\/review\/(security|database)\/?$/.test(url.pathname) && ['GET','HEAD'].includes(req.method)) {
-    const course = url.pathname.split('/')[2];
-    const name = course==='security' ? '计算机安全导论' : '数据库系统';
+  const course = /^\/review\/([a-z]+)\/?$/.exec(url.pathname)?.[1];
+  if (course && Object.hasOwn(reviewCourses,course) && ['GET','HEAD'].includes(req.method)) {
+    const name = reviewCourses[course];
     const html = (await readFile(path.join(PUBLIC,'review.html'),'utf8'))
       .replaceAll('{{course}}',course).replaceAll('{{courseName}}',name)
       .replace('{{'+course+'Current}}','aria-current="page"').replace(/{{\w+Current}}/g,'');

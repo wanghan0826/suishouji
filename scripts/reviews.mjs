@@ -15,7 +15,8 @@ const reviewedAttachments = [
    sha256:'a04f8640479e54b3beafe638e47daeb43722aba5c1a695ef69a2a6ba0229d617'}
 ];
 
-const courses = ['security','database'];
+export const reviewCourses = Object.freeze({security:'计算机安全导论',database:'数据库系统',cognition:'脑与认知科学'});
+const courses = Object.keys(reviewCourses);
 const categories = ['notes','slides','exercises','other'];
 const pageSize = 12;
 const fail = (status, message) => Object.assign(new Error(message), {status});

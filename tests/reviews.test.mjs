@@ -118,6 +118,7 @@ async function fixture(t) {
   return {request, auth, list, submit, upload, chunk};
 }
 
+const courses = {security: '计算机安全导论', database: '数据库系统', cognition: '脑与认知科学'};
 const notes = {
   course: 'security', title: '期末复习之分组模式', description: '第5讲笔记',
   category: 'notes', filename: '期末笔记.txt', text: '分组密码运行模式\n逐题复习，检查图中标记。\n'
@@ -125,7 +126,7 @@ const notes = {
 
 test('review pages and downloads are public, but uploads and deletion track the signed-in author', async t => {
   const {request, auth, list, upload} = await fixture(t);
-  for (const course of ['security', 'database']) {
+  for (const [course, name] of Object.entries(courses)) {
     const page = await request('/review/' + course);
     assert.equal(page.status, 200);
     assert.match(page.headers.get('content-type'), /^text\/html\b/i);
@@ -133,7 +134,7 @@ test('review pages and downloads are public, but uploads and deletion track the 
     assert.match(html, /<html\b/i);
     assert.ok(html.includes('data-course="'+course+'"'));
     assert.ok(html.includes('href="/review/'+course+'" aria-current="page"'));
-    assert.ok(html.includes('<title>'+(course==='security'?'计算机安全导论':'数据库系统')+'复习资料'));
+    assert.ok(html.includes('<title>'+name+'复习资料'));
     assert.doesNotMatch(html, /{{\w+}}/);
     assert.equal((await list(course)).total, 0);
   }
@@ -182,6 +183,29 @@ test('review pages and downloads are public, but uploads and deletion track the 
   assert.equal(await remaining.text(), dbNotes.text);
 });
 
+test('cognition PDF notes are listed only in their course and download byte-for-byte', async t => {
+  const {request, auth, list, submit} = await fixture(t);
+  const pdf = {
+    course: 'cognition', category: 'notes', title: '脑与认知科学期末复习', description: '考点与例题',
+    filename: '脑与认知科学.pdf', type: 'application/pdf',
+    text: Buffer.from('%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n')
+  };
+  const response = await submit(await auth('review_cognition'), pdf);
+  assert.equal(response.status, 201);
+  const {item} = await response.json();
+  assert.equal(item.course, pdf.course);
+  assert.equal(item.ext, 'pdf');
+  const results = await list(pdf.course, {q: '脑与认知科学', category: pdf.category});
+  assert.deepEqual(results.items.map(row => row.id), [item.id]);
+  assert.equal(results.items[0].filename, pdf.filename);
+  assert.equal(results.items[0].size, pdf.text.length);
+  for (const course of ['security', 'database']) assert.equal((await list(course)).total, 0);
+  const download = await request('/api/reviews/' + item.id + '/download');
+  assert.equal(download.status, 200);
+  assert.ok(download.headers.get('content-disposition').includes(encodeURIComponent(pdf.filename)));
+  assert.deepEqual(Buffer.from(await download.arrayBuffer()), pdf.text);
+});
+
 test('review uploads reject anonymous writes, invalid forms and unsupported files without publishing them', async t => {
   const {auth, submit, list} = await fixture(t);
   assert.ok([401, 403].includes((await submit(undefined, notes)).status));
@@ -193,7 +217,7 @@ test('review uploads reject anonymous writes, invalid forms and unsupported file
     const response = await submit(owner, {...notes, ...change});
     assert.ok([400, 415, 422].includes(response.status), JSON.stringify(change) + ' returned ' + response.status);
   }
-  for (const course of ['security', 'database']) assert.equal((await list(course)).total, 0);
+  for (const course of Object.keys(courses)) assert.equal((await list(course)).total, 0);
 });
 
 test('course lists paginate, filter by current author and order by download count without leaking storage details', async t => {

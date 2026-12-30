@@ -62,23 +62,29 @@ test('admin review moderation is authenticated, reversible, paginated and audite
   const add = db.prepare('INSERT INTO review_materials(user_id,course,category,title,description,filename,ext,size,storage,digest,created_at) '+
     "VALUES(1,?,'notes',?,'','资料.txt','txt',?,?,?,?)");
   const source = Buffer.from('期末复习笔记\n');
-  for (const [course, key] of [['security', '原理'], ['database', '事务']]) {
+  for (const [course, key] of [['security', '原理'], ['database', '事务'], ['cognition', '记忆']]) {
     await fs.writeFile(path.join(dataDir, 'review-files', key), source);
     add.run(course, key, source.length, key, key, Date.now());
   }
   const list = async (query = '') => (await get(api + query, session)).json();
   const publicList = async () => (await get('/api/reviews?course=security')).json();
   const first = await list('?limit=1');
-  assert.equal(first.total, 2);
-  assert.deepEqual(first.items.map(item => item.course), ['database']);
+  assert.equal(first.total, 3);
+  assert.deepEqual(first.items.map(item => item.course), ['cognition']);
   const second = await list('?limit=1&page=2');
   assert.equal(second.page, 2);
-  const material = second.items[0];
+  assert.deepEqual(second.items.map(item => item.course), ['database']);
+  const third = await list('?limit=1&page=3');
+  assert.equal(third.page, 3);
+  const material = third.items[0];
   assert.equal(material.title, '原理');
   assert.equal(material.username, 'learner');
   assert.ok(material.created_at);
   assert.ok(!('storage' in material) && !('digest' in material));
   assert.equal((await list('?course=security')).total, 1);
+  const cognition = await list('?course=cognition');
+  assert.equal(cognition.total, 1);
+  assert.deepEqual(cognition.items.map(item => [item.course, item.title]), [['cognition', '记忆']]);
   assert.equal((await get(api + '?state=unknown', session)).status, 400);
   assert.equal((await get(api + '?course=unknown', session)).status, 400);
 
@@ -95,7 +101,8 @@ test('admin review moderation is authenticated, reversible, paginated and audite
   assert.equal((await get(file)).status, 404);
   assert.deepEqual(await fs.readFile(path.join(dataDir, 'review-files', '原理')), source);
   assert.deepEqual((await list('?state=archived')).items.map(item => item.id), [1]);
-  assert.deepEqual((await list('?state=visible')).items.map(item => item.id), [2]);
+  assert.deepEqual((await list('?state=visible')).items.map(item => item.id), [3, 2]);
+  assert.equal((await list('?course=cognition&state=archived')).total, 0);
   assert.equal((await post(restore, session)).status, 200);
   assert.equal((await publicList()).total, 1);
   assert.deepEqual(Buffer.from(await (await get(file)).arrayBuffer()), source);

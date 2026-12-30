@@ -79,8 +79,8 @@
   .review-entry strong { margin-right: 4px; gap: 4px; }
   .review-entry a { padding-inline: 10px; gap: 4px; }
 }
-@media (max-width: 370px) {
-  .review-entry { padding-left: 9px; }
-  .review-entry strong svg { display: none; }
-  .review-entry a { padding-inline: 7px; }
+@media (max-width: 500px) {
+  .review-entry { padding-inline: 4px; }
+  .review-entry strong, .review-entry a::after { display: none; }
+  .review-entry a { padding-inline: clamp(4px, 5vw - 12px, 10px); }
 }

@@ -329,7 +329,7 @@
   }
   function reviewItem(item){
     const row=node('article','content-item'),copy=node('div','content-copy'),meta=node('div','content-meta');
-    const course=item.course==='security'?'计算机安全导论':'数据库系统';
+    const course=Array.from($('reviewCourse').options).find(option=>option.value===item.course)?.textContent || item.course;
     const restore=!!item.hidden,verb=restore?'恢复':'下架';
     meta.append(node('span','tiny-tag',course),node('span','','@'+item.username),
       node('time','',fmt(item.created_at)),node('span','','#'+item.id));

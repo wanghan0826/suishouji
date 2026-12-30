@@ -23,6 +23,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 3.5 5.5V11c0 5 3.5 8.5 8.5 11 5-2.5 8.5-6 8.5-11V5.5Z M8.5 11.5l2.5 2.6 4.8-5"/></symbol>
   <symbol id="i-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3.4"/><path d="M4 5.5v13c0 4.4 16 4.4 16 0v-13M4 12c0 4.4 16 4.4 16 0"/></symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24"><path d="M12 5C12 1 6 1 6 6Q2 7 3 11Q0 15 5 18C5 23 12 23 12 19C12 23 19 23 19 18Q24 15 21 11Q22 7 18 6C18 1 12 1 12 5V19M6 6q0 3 3 3m9-3q0 3-3 3M5 18q0-4 4-4m10 4q0-4-4-4"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V3m-5.5 5.5L12 3l5.5 5.5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5m-13 5v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="m9 15 6-6m-4.5-2 2-2a4.6 4.6 0 1 1 6.5 6.5l-2 2m-3.5 3.5-2 2A4.6 4.6 0 0 1 5 12.5l2-2"/></symbol>
@@ -33,6 +34,7 @@
   <nav class="courses" aria-label="切换复习课程">
     <a href="/review/security" {{securityCurrent}}><svg class="ri" aria-hidden="true"><use href="#i-shield"/></svg>计算机安全导论</a>
     <a href="/review/database" {{databaseCurrent}}><svg class="ri" aria-hidden="true"><use href="#i-data"/></svg>数据库系统</a>
+    <a href="/review/cognition" {{cognitionCurrent}}><svg class="ri" aria-hidden="true"><use href="#i-brain"/></svg>脑与认知科学</a>
   </nav>
   <section class="review-hero" aria-labelledby="courseTitle">
     <div class="course-copy">
@@ -40,6 +42,7 @@
       <h1 id="courseTitle">{{courseName}}</h1>
       <p class="for-security">分享课堂笔记、密码计算例题和协议流程图。</p>
       <p class="for-database">分享 SQL 练习、关系模式设计和事务复习笔记。</p>
+      <p class="for-cognition">查阅开卷手册，练习脑电读图与认知实验设计。</p>
       <div class="hero-actions">
         <button type="button" class="rc primary" id="openUpload"><svg class="ri" aria-hidden="true"><use href="#i-up"/></svg>上传资料</button>
         <button type="button" class="rc subtle" id="copyPage"><svg class="ri" aria-hidden="true"><use href="#i-link"/></svg>复制链接</button>
@@ -92,6 +95,10 @@
           <circle cx="88" cy="47" r="4" fill="var(--art-dark)"/><circle cx="99" cy="44" r="4" fill="#ffb135"/>
         </g>
         <use href="#drive" y="68"/><use href="#drive" y="34"/><use href="#drive"/>
+      </g>
+      <g class="for-cognition" transform="translate(149 47) rotate(8 79 79)">
+        <use href="#i-brain" x="4" y="6" width="158" height="158" fill="#302152" opacity=".3"/>
+        <use href="#i-brain" width="158" height="158" fill="url(#core)" stroke="white" stroke-width=".95" stroke-linecap="round"/>
       </g>
       <use href="#star" x="26" y="100"/><use href="#star" x="163" y="26"/><use href="#star" x="302" y="130"/>
       <circle cx="69" cy="22" r="4" fill="#ffdb89"/><circle cx="311" cy="76" r="5" stroke="white" stroke-width="2.5"/>
