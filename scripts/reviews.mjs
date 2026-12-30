@@ -8,11 +8,13 @@ import { createQuizService } from './quiz-service.mjs';
 // Reviewed, byte-pinned attachments. Never enable HTML or binary PPT in the
 // generic validator. Each entry applies only to its own course and category.
 const reviewedAttachments = [
-  {course:'graphics',category:'exercises',filename:'计算机图形学-12小时学习与模拟.html',ext:'html',
+  {course:'graphics',category:'exercises',filename:'计算机图形学-分章练习120题.html',ext:'html',quiz:true,
+   sha256:'dcce8edb921eed86c74dc769933cb49ec3e4484ca1f0c6112f38428fa8dfd1df'},
+  {course:'graphics',category:'exercises',filename:'计算机图形学-12小时学习与模拟.html',ext:'html',quiz:false,
    sha256:'3c6f553e46fa61915a5e8f99fd3188d5c51c804790a5694522f34baa3045e797'},
-  {course:'security',category:'exercises',filename:'计算机安全导论-离线刷题.html',ext:'html',
+  {course:'security',category:'exercises',filename:'计算机安全导论-离线刷题.html',ext:'html',quiz:true,
    sha256:'990dada2a0805933c098011a32904d4891a2748e78c57ef493ddbef52b4174f8'},
-  {course:'database',category:'exercises',filename:'数据库系统-离线刷题.html',ext:'html',
+  {course:'database',category:'exercises',filename:'数据库系统-离线刷题.html',ext:'html',quiz:true,
    sha256:'88df1acbaf22a46c1237635d5c916d616a31829ba72acc7c2f36e7702d7a9a12'},
   {course:'database',category:'slides',filename:'5 mysql executable objects.ppt',ext:'ppt',
    sha256:'a04f8640479e54b3beafe638e47daeb43722aba5c1a695ef69a2a6ba0229d617'}
@@ -84,7 +86,9 @@ function checkedFormat(user,data,digest) {
 const visible = 'r.hidden=0 AND u.disabled=0';
 const from = ' FROM review_materials r JOIN site_users u ON u.id=r.user_id ';
 function item(row, user) {
-  return {id:row.id, course:row.course, title:row.title, description:row.description,
+  const onlineQuiz = row.author==='sj_review' && reviewedAttachments.some(a=>a.quiz &&
+    a.course===row.course && a.category===row.category && a.filename===row.filename && a.sha256===row.digest);
+  return {id:row.id, course:row.course, title:row.title, description:row.description, onlineQuiz,
     category:row.category, filename:row.filename, ext:row.ext, size:row.size,
     author:row.author, createdAt:row.created_at, downloads:row.downloads, canDelete:row.user_id===user?.id};
 }

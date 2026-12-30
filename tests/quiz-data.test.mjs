@@ -70,3 +70,23 @@ test('malformed, mismatched or incomplete quiz resources are rejected', () => {
     assert.throws(() => parseQuiz('security', security([card], {...sourcePages, '5-9': url})));
   }
 });
+
+test('graphics questions keep the answer index, explanatory steps and source page together', () => {
+  const item = {id:'Q041',kind:'单选题',title:'题目',topic:'相机',q:'问题',answer:['结论','步骤'],tip:'提示',
+    options:['甲','乙','丙','丁'],correct:0,ref:'讲义 7 页',pages:['p-5-7']};
+  const workbook = (items,course='graphics') => '<script id="graphicsData" type="application/json">' +
+    JSON.stringify({course,items,imgs:sourcePages}) + '</script><script>throw Error()</script>';
+  const question = {...item,id:'Q042',kind:'计算题',correct:null,options:[]};
+  const {items,images} = parseQuiz('graphics',workbook([item,question]));
+  assert.equal(items[0].correct,0);
+  assert.deepEqual(items[0].options,item.options);
+  assert.deepEqual(items[1].answer,item.answer);
+  assert.ok(images.has('p-5-7'));
+  for (const change of [{correct:4},{correct:-1},{pages:['p-1-42']},{options:['甲','乙','丙','甲']},
+      {answer:[]},{title:''},{kind:'计算题'},{id:'bad'}]) {
+    assert.throws(()=>parseQuiz('graphics',workbook([{...item,...change}])));
+  }
+  assert.throws(()=>parseQuiz('graphics',workbook([item,item])));
+  assert.throws(()=>parseQuiz('graphics',workbook([item],'security')));
+  assert.throws(()=>parseQuiz('graphics',security([card])));
+});

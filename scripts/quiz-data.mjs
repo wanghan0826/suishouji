@@ -55,7 +55,36 @@ function addImages(images, prefix, source) {
   }
 }
 
+// The reviewed graphics attachment contains a standalone JSON block. No code
+// from the attachment is interpreted or included in the HTTP response.
+function graphicsQuiz(html) {
+  const marker = '<script id="graphicsData" type="application/json">';
+  const start = html.indexOf(marker);
+  const stop = html.indexOf('</script>', start + marker.length);
+  check(start >= 0 && stop > start && html.lastIndexOf(marker) === start);
+  const data = JSON.parse(html.slice(start + marker.length, stop));
+  check(data.course === 'graphics' && Array.isArray(data.items) && data.items.length);
+  const images = new Map();
+  addImages(images, 'p-', data.imgs);
+  const ids = new Set();
+  const items = data.items.map(row => {
+    const {id,topic,title,kind,q,answer,tip,ref,pages,options,correct} = row;
+    check([id,topic,title,kind,q,tip,ref].every(text) && /^Q\d{3}$/.test(id) && !ids.has(id));
+    ids.add(id);
+    check(strings(answer) && answer.length && answer.every(text));
+    check(strings(pages) && pages.length && pages.every(p=>images.has(p)));
+    check(strings(options) && (kind === '单选题' ?
+      options.length === 4 && new Set(options).size === 4 && options.every(text) &&
+      Number.isInteger(correct) && correct >= 0 && correct < 4 :
+      !options.length && correct === null));
+    return {id,topic,title,kind,q,answer,tip,ref,pages,options,correct,
+      figs:[],table:[],flow:[],tableBefore:false,figBefore:false};
+  });
+  return {items,images};
+}
+
 export function parseQuiz(course, html) {
+  if (course === 'graphics' && text(html)) return graphicsQuiz(html);
   const security = course === 'security';
   check((security || course === 'database') && text(html));
   const {bank, topics, imgs, figs} = readData(html, security);

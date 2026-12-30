@@ -14,7 +14,7 @@ const headers = {
 // Only extract JSON and image bytes from reviewed workbooks. Their scripts
 // are never executed, returned to the page or served as site assets.
 export function createQuizService({db,dir,attachments}) {
-  const accepted = new Map(attachments.filter(a=>a.ext==='html').map(a=>[a.course,a]));
+  const accepted = new Map(attachments.filter(a=>a.ext==='html' && a.quiz===true).map(a=>[a.course,a]));
   const lookup = db.prepare(
     "SELECT r.id,r.storage,r.size FROM review_materials r JOIN site_users u ON r.user_id=u.id "+
     "WHERE u.username='sj_review' AND u.disabled=0 AND r.hidden=0 AND r.ext='html' "+
@@ -40,7 +40,7 @@ export function createQuizService({db,dir,attachments}) {
       return true;
     };
     if (!['GET','HEAD'].includes(req.method)) return error(405,'仅支持读取题库');
-    const match=/^\/api\/quizzes\/(security|database)(?:\/images\/([pf]-\d{1,3}-\d{1,3}))?$/.exec(url.pathname);
+    const match=/^\/api\/quizzes\/(security|database|graphics)(?:\/images\/([pf]-\d{1,3}-\d{1,3}))?$/.exec(url.pathname);
     if (!match) return error(404,'未找到题库资源');
     const [,course,key]=match;
     const pin=accepted.get(course);

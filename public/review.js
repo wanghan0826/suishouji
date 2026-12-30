@@ -57,7 +57,7 @@
       remove.onclick=()=>confirmWithdrawal(data);
       actions.append(remove);
     }
-    if ($('onlineQuiz').hasAttribute('href') && data.author==='sj_review' && data.ext==='html' && data.course===course) {
+    if ($('onlineQuiz').hasAttribute('href') && data.onlineQuiz && data.course===course) {
       const quiz = el('a','rc primary','在线刷题');
       quiz.prepend(icon('quiz'));
       quiz.href=$('onlineQuiz').getAttribute('href');

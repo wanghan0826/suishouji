@@ -30,6 +30,7 @@
   <nav aria-label="切换刷题课程">
     <a href="/review/security/quiz" {{securityCurrent}}><span class="long">计算机</span>安全<span class="long">导论</span><span class="short">导论</span></a>
     <a href="/review/database/quiz" {{databaseCurrent}}>数据库<span class="long">系统</span></a>
+    <a href="/review/graphics/quiz" {{graphicsCurrent}}><span class="long">计算机</span>图形学</a>
   </nav>
 </div></header>
 <main>
@@ -79,6 +80,8 @@
         </div>
         <h2 id="questionTitle" tabindex="-1"></h2>
         <p id="stem" class="prose"></p>
+        <div id="choices" role="group" aria-label="选择一个答案" hidden></div>
+        <div id="verdict" hidden><span role="status" id="feedback"></span><button id="retryChoice">重新作答</button></div>
         <div id="before"></div>
         <div class="reference"><button id="viewSource" title="查看课件原页，部分原页含答案"><svg><use href="#slide"/></svg>课件原页</button><span id="reference"></span></div>
         <details id="draft"><summary><svg><use href="#pencil"/></svg>写下我的答案<span>选填</span></summary>

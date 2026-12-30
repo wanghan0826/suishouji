@@ -415,7 +415,7 @@ async function handler(req, res) {
   const url = new URL(req.url, 'http://x');
   if (await reviews.handle(req,res,url)) return;
   const [,course,quiz] = /^\/review\/([a-z]+)(\/quiz)?\/?$/.exec(url.pathname) || [];
-  const hasQuiz = course === 'security' || course === 'database';
+  const hasQuiz = ['security','database','graphics'].includes(course);
   if (course && Object.hasOwn(reviewCourses,course) && (!quiz || hasQuiz) && ['GET','HEAD'].includes(req.method)) {
     const name = reviewCourses[course];
     const html = (await readFile(path.join(PUBLIC,quiz?'quiz.html':'review.html'),'utf8'))

@@ -21,7 +21,13 @@ const figures = JSON.stringify({'1-2':'data:image/png;base64,' + diagram});
 const mock = {kind:'测试', title:'示例标题', q:'测试问题？'};
 const card = {...mock, id:'G01', n:1, p:[2], fig:[2], pref:true, a:['测试答案'], key:'提示', ref:'第 1 讲 · P2'};
 const dbCard = {...mock, id:1, topic:0, deck:1, page:2, pages:['1-2'], a:'数据库答案', tip:'提示', src:'示例 · P2'};
+const graphicsBook = '<script id="graphicsData" type="application/json">' + JSON.stringify({
+  course:'graphics',imgs:{'1-2':'data:image/png;base64,' + pixel},
+  items:[{...mock,kind:'计算题',id:'Q001',topic:'投影',options:[],correct:null,answer:['计算过程'],
+    tip:'提示',ref:'讲义 2 页',pages:['p-1-2']}]
+}) + '</script>';
 const workbooks = {
+  graphics: graphicsBook,
   security: '<script>\nconst bank=' + JSON.stringify([card]) + ',imgs=' + sources +
     ',figs=' + figures + ';\nthrow Error("offline-only");\n</script>',
   database: "<script>\n'use strict';\nconst bank=" + JSON.stringify([dbCard]) +
@@ -50,13 +56,15 @@ async function fixture(t) {
   const attachments = [];
   for (const [course, source] of Object.entries(workbooks)) {
     const storage = course + '.test';
-    const pin = {course, category:'exercises', filename:course + '.html', ext:'html',
+    const pin = {course, quiz:true, category:'exercises', filename:course + '.html', ext:'html',
       sha256:createHash('sha256').update(source).digest('hex')};
     await writeFile(path.join(dir, storage), source);
     insert.run(course, pin.category, pin.filename, pin.ext, pin.sha256, storage, Buffer.byteLength(source));
     attachments.push(pin);
   }
 
+  // A separate offline study guide must not replace the interactive bank.
+  attachments.push({course:'graphics',quiz:false,category:'exercises',filename:'other.html',ext:'html',sha256:'other'});
   const quiz = createQuizService({db, dir, attachments});
   server.on('request', async (req, res) => {
     if (!await quiz(req, res, new URL(req.url, 'http://127.0.0.1'))) res.writeHead(404).end('fallthrough');
@@ -178,4 +186,16 @@ test('quiz service rejects unknown resources and write requests, leaving other r
   }
   for (const method of ['POST', 'DELETE']) assert.equal((await call(base, {}, method)).status, 405);
   assert.equal((await call('/api/elsewhere')).body.toString(), 'fallthrough');
+});
+
+test('graphics serves only the designated workbook and honors moderation on images and JSON', async t => {
+  const {call,db}=await fixture(t);
+  const url='/api/quizzes/graphics';
+  const data=await call(url);
+  assert.equal(data.status,200);
+  assert.deepEqual(JSON.parse(data.body).items[0].answer,['计算过程']);
+  assert.equal((await call(url+'/images/p-1-2')).status,200);
+  db.exec("UPDATE review_materials SET hidden=1 WHERE course='graphics'");
+  assert.equal((await call(url)).status,404);
+  assert.equal((await call(url+'/images/p-1-2')).status,404);
 });

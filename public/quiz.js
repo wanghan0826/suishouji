@@ -44,7 +44,16 @@
   const states = {'': '全部', new: '未标记', flag: '待重练', done: '已掌握'};
   const marks = new Map();
   const markOf = item => marks.get(item.id) || 'new';
+  const graphics = course === 'graphics';
+  const sourceName = graphics ? '讲义原页' : '课件原页';
   const imageUrl = key => endpoint + '/images/' + key;
+  if (graphics) {
+    $('viewSource').lastChild.textContent = sourceName;
+    $('viewSource').title = '查看对应的复习讲义';
+    $('imageError').textContent = '讲义加载失败，请重新打开。';
+    $('closeViewer').setAttribute('aria-label', '关闭讲义');
+    document.querySelector('.title p').textContent = '期末复习　/　自编练习 120 题';
+  }
   const draftKey = item => 'note.' + item.id;
 
   // A question can have several source slides or separate cropped figures.
@@ -59,7 +68,7 @@
     }
     function show(i) {
       const key = keys[i];
-      $('pictureTitle').textContent = (key.startsWith('p-') ? '课件原页' : '课件图') +
+      $('pictureTitle').textContent = (key.startsWith('p-') ? sourceName : '课件图') +
         ' · P' + key.split('-')[2] + '　' + (i + 1) + ' / ' + keys.length;
       picture.alt = $('pictureTitle').textContent;
       $('imageError').hidden = true;
@@ -112,6 +121,10 @@
     $('solution').hidden = !show;
     if (!show || $('answer').childElementCount) return;
     const steps = current.answer;
+    if (current.options?.length) {
+      const i = current.correct;
+      $('answer').append(el('strong', '正确答案为 ' + 'ABCD'[i] + '　' + current.options[i], 'prose'));
+    }
     if (steps.length > 1) {
       const list = el('ol');
       steps.forEach(text => list.append(el('li', text, 'prose')));
@@ -119,6 +132,51 @@
     } else $('answer').append(el('p', steps[0], 'prose'));
     $('tip').replaceChildren(el('b', '记忆提示'), document.createTextNode(current.tip));
     extras(current, false);
+  }
+  function choices(item) {
+    const panel = $('choices');
+    panel.replaceChildren();
+    panel.hidden = !item.options?.length;
+    $('verdict').hidden = true;
+    $('feedback').textContent = '';
+    if (panel.hidden) return;
+    const key = 'choice.' + item.id;
+    const buttons = item.options.map((text,i) => {
+      const b = el('button');
+      b.append(el('b','ABCD'[i]),el('span',text));
+      press(b, false);
+      b.onclick = () => {
+        if (b.getAttribute('aria-disabled') === 'true') return;
+        save(key, String(i));
+        const missed = i !== item.correct && markOf(item) !== 'flag';
+        if (missed) mark('flag');
+        report(i, missed);
+        $('verdict').scrollIntoView({block:'nearest'});
+      };
+      panel.append(b);
+      return b;
+    });
+    function report(pick, missed) {
+      buttons.forEach((b,i) => {
+        press(b, i === pick);
+        b.setAttribute('aria-disabled','true');
+        if (i === item.correct) b.dataset.result = 'right';
+        else if (i === pick) b.dataset.result = 'wrong';
+      });
+      const ok = pick === item.correct;
+      $('verdict').hidden = false;
+      $('feedback').dataset.result = ok ? 'right' : 'wrong';
+      $('feedback').textContent = ok ? '答对了！可展开解析核对思路。' :
+        '你选了 ' + 'ABCD'[pick] + '，正确答案为 ' + 'ABCD'[item.correct] + '。' + (missed ? '已加入待重练。' : '');
+    }
+    const prior = read(key);
+    if (/^[0-3]$/.test(prior)) report(Number(prior), false);
+    $('retryChoice').onclick = () => {
+      save(key, '');
+      solution(false);
+      choices(item);
+      panel.firstElementChild.focus();
+    };
   }
   function drawQuestion(item) {
     current = item;
@@ -140,6 +198,7 @@
     $('after').replaceChildren();
     $('tip').replaceChildren();
     solution(false);
+    choices(item);
     extras(item, true);
     save('last', item.id);
     try { history.replaceState(null, '', '#' + item.id); } catch {}
@@ -303,7 +362,7 @@
       for (const item of bank) {
         const mark = read('mark.' + item.id);
         if (mark === 'flag' || mark === 'done') marks.set(item.id, mark);
-        item.keywords = [item.id, item.topic, item.kind, item.q, item.ref,
+        item.keywords = [item.id, item.topic, item.kind, item.q, item.ref, ...(item.options || []),
           item.kind === '简答改练' ? '' : item.title].join(' ').toLowerCase();
       }
       bind();
