@@ -79,8 +79,13 @@
   .review-entry strong { margin-right: 4px; gap: 4px; }
   .review-entry a { padding-inline: 10px; gap: 4px; }
 }
-@media (max-width: 500px) {
+@media (max-width: 660px) {
   .review-entry { padding-inline: 4px; }
   .review-entry strong, .review-entry a::after { display: none; }
-  .review-entry a { padding-inline: clamp(4px, 5vw - 12px, 10px); }
+  .review-entry a { padding-inline: clamp(4px, 5vw - 17px, 10px); white-space:nowrap; }
+}
+@media (max-width: 430px) {
+  .review-entry { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+  .review-entry a { min-height:38px; }
+  #wall .review-entry { border-radius:20px; }
 }

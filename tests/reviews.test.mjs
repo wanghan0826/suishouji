@@ -118,7 +118,7 @@ async function fixture(t) {
   return {request, auth, list, submit, upload, chunk};
 }
 
-const courses = {security: '计算机安全导论', database: '数据库系统', cognition: '脑与认知科学'};
+const courses = {security: '计算机安全导论', database: '数据库系统', cognition: '脑与认知科学', graphics: '计算机图形学'};
 const notes = {
   course: 'security', title: '期末复习之分组模式', description: '第5讲笔记',
   category: 'notes', filename: '期末笔记.txt', text: '分组密码运行模式\n逐题复习，检查图中标记。\n'
@@ -199,7 +199,7 @@ test('cognition PDF notes are listed only in their course and download byte-for-
   assert.deepEqual(results.items.map(row => row.id), [item.id]);
   assert.equal(results.items[0].filename, pdf.filename);
   assert.equal(results.items[0].size, pdf.text.length);
-  for (const course of ['security', 'database']) assert.equal((await list(course)).total, 0);
+  for (const course of ['security', 'database', 'graphics']) assert.equal((await list(course)).total, 0);
   const download = await request('/api/reviews/' + item.id + '/download');
   assert.equal(download.status, 200);
   assert.ok(download.headers.get('content-disposition').includes(encodeURIComponent(pdf.filename)));
@@ -242,6 +242,22 @@ test('course lists paginate, filter by current author and order by download coun
   await (await request(url)).arrayBuffer();
   assert.equal((await list('security',{sort:'downloads'})).items[0].id,oldest);
   assert.equal((await request('/api/reviews?course=security&page=-1')).status,400);
+});
+
+test('graphics library is separate and only accepts the reviewed interactive file', async t => {
+  const {auth, submit, list, upload, request}=await fixture(t);
+  const publisher=await auth('sj_review');
+  const entry={...notes,course:'graphics',title:'变换与投影',text:'视图矩阵'};
+  const id=await upload(publisher,entry);
+  assert.deepEqual((await list('graphics',{category:'notes'})).items.map(x=>x.id),[id]);
+  assert.equal((await list('security')).total,0);
+  assert.equal((await list('database')).total,0);
+  assert.equal((await list('cognition')).total,0);
+  const res=await submit(publisher,{...entry,category:'exercises',filename:'计算机图形学-12小时学习与模拟.html',text:'<html>other</html>'});
+  assert.equal(res.status,400);
+  for (const path of ['/', '/plaza', '/review/security', '/review/database', '/review/cognition']) {
+    assert.match(await (await request(path)).text(), /href="\/review\/graphics"/);
+  }
 });
 
 test('a publisher cannot replace a pinned database file by reusing its name', async t => {

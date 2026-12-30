@@ -82,6 +82,7 @@ test('admin review moderation is authenticated, reversible, paginated and audite
   assert.ok(material.created_at);
   assert.ok(!('storage' in material) && !('digest' in material));
   assert.equal((await list('?course=security')).total, 1);
+  assert.equal((await list('?course=graphics')).total, 0);
   const cognition = await list('?course=cognition');
   assert.equal(cognition.total, 1);
   assert.deepEqual(cognition.items.map(item => [item.course, item.title]), [['cognition', '记忆']]);

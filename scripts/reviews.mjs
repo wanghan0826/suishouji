@@ -7,6 +7,8 @@ import { PART_SIZE, partRange, createReviewParts } from './review-parts.mjs';
 // Reviewed, byte-pinned attachments. Never enable HTML or binary PPT in the
 // generic validator. Each entry applies only to its own course and category.
 const reviewedAttachments = [
+  {course:'graphics',category:'exercises',filename:'计算机图形学-12小时学习与模拟.html',ext:'html',
+   sha256:'3c6f553e46fa61915a5e8f99fd3188d5c51c804790a5694522f34baa3045e797'},
   {course:'security',category:'exercises',filename:'计算机安全导论-离线刷题.html',ext:'html',
    sha256:'990dada2a0805933c098011a32904d4891a2748e78c57ef493ddbef52b4174f8'},
   {course:'database',category:'exercises',filename:'数据库系统-离线刷题.html',ext:'html',
@@ -15,7 +17,7 @@ const reviewedAttachments = [
    sha256:'a04f8640479e54b3beafe638e47daeb43722aba5c1a695ef69a2a6ba0229d617'}
 ];
 
-export const reviewCourses = Object.freeze({security:'计算机安全导论',database:'数据库系统',cognition:'脑与认知科学'});
+export const reviewCourses = Object.freeze({security:'计算机安全导论',database:'数据库系统',cognition:'脑与认知科学',graphics:'计算机图形学'});
 const courses = Object.keys(reviewCourses);
 const categories = ['notes','slides','exercises','other'];
 const pageSize = 12;
