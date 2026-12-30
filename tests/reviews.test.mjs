@@ -11,6 +11,18 @@ import {setTimeout as delay} from 'node:timers/promises';
 
 const chunkSize = 768 * 1024;
 
+// The client can read Content-Length bytes before the server handles the
+// response's finish event. Wait for that write, then check sorting separately.
+async function waitForDownload(getItem) {
+  const deadline = Date.now() + 2000;
+  let item = await getItem();
+  while (item.downloads === 0 && Date.now() < deadline) {
+    await delay(25);
+    item = await getItem();
+  }
+  assert.equal(item.downloads, 1);
+}
+
 async function fixture(t) {
   const probe = net.createServer();
   probe.listen(0, '127.0.0.1');
@@ -189,7 +201,7 @@ test('review pages and downloads are public, but uploads and deletion track the 
   assert.match(download.headers.get('content-disposition'), /^attachment\b.*\bfilename\*?=/i);
   assert.match(download.headers.get('content-type'), /^(text\/plain|application\/octet-stream)\b/i);
   assert.deepEqual(Buffer.from(await download.arrayBuffer()), Buffer.from(notes.text));
-  assert.equal((await byTitle()).downloads, 1);
+  await waitForDownload(() => byTitle());
   assert.equal((await list('database')).items[0].downloads, 0);
 
   const again = await auth(owner.username, 'login');
@@ -259,6 +271,7 @@ test('course lists paginate, filter by current author and order by download coun
   assert.equal(headers.headers.get('x-content-type-options'),'nosniff');
   assert.equal((await list('security',{mine:'1'},owner)).items[0].downloads,0);
   await (await request(url)).arrayBuffer();
+  await waitForDownload(async () => (await list('security',{mine:'1'},owner)).items[0]);
   assert.equal((await list('security',{sort:'downloads'})).items[0].id,oldest);
   assert.equal((await request('/api/reviews?course=security&page=-1')).status,400);
 });
