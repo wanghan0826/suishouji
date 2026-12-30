@@ -220,6 +220,16 @@ test('course lists paginate, filter by current author and order by download coun
   assert.equal((await request('/api/reviews?course=security&page=-1')).status,400);
 });
 
+test('a publisher cannot replace a pinned database file by reusing its name', async t => {
+  const {auth,submit,list}=await fixture(t);
+  const user=await auth('sj_review');
+  for(const [category,filename] of [['exercises','数据库系统-离线刷题.html'],['slides','5 mysql executable objects.ppt']]){
+    const res=await submit(user,{...notes,course:'database',category,filename});
+    assert.equal(res.status,400);
+  }
+  assert.equal((await list('database')).total,0);
+});
+
 test('multipart review chunks are private until the owner completes a byte-exact upload in order', async t => {
   const {request, auth, list, chunk} = await fixture(t);
   const owner = await auth('chunk_author');

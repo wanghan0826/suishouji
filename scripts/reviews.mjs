@@ -4,12 +4,16 @@ import path from 'node:path';
 import { MAX_REVIEW_BYTES, validateReviewFile } from './review-files.mjs';
 import { PART_SIZE, partRange, createReviewParts } from './review-parts.mjs';
 
-// One reviewed offline workbook, served only as a forced download. General
-// user uploads of active HTML remain forbidden, including other file versions.
-const workbook = {
-  filename:'计算机安全导论-离线刷题.html',
-  sha256:'990dada2a0805933c098011a32904d4891a2748e78c57ef493ddbef52b4174f8'
-};
+// Reviewed, byte-pinned attachments. Never enable HTML or binary PPT in the
+// generic validator. Each entry applies only to its own course and category.
+const reviewedAttachments = [
+  {course:'security',category:'exercises',filename:'计算机安全导论-离线刷题.html',ext:'html',
+   sha256:'990dada2a0805933c098011a32904d4891a2748e78c57ef493ddbef52b4174f8'},
+  {course:'database',category:'exercises',filename:'数据库系统-离线刷题.html',ext:'html',
+   sha256:'88df1acbaf22a46c1237635d5c916d616a31829ba72acc7c2f36e7702d7a9a12'},
+  {course:'database',category:'slides',filename:'5 mysql executable objects.ppt',ext:'ppt',
+   sha256:'a04f8640479e54b3beafe638e47daeb43722aba5c1a695ef69a2a6ba0229d617'}
+];
 
 const courses = ['security','database'];
 const categories = ['notes','slides','exercises','other'];
@@ -64,9 +68,10 @@ async function uploadData(req,limit) {
   return {course,category,title,description,bytes,filename:file.name};
 }
 function checkedFormat(user,data,digest) {
-  if (user.username==='sj_review' && data.course==='security' && data.category==='exercises'
-      && data.filename===workbook.filename && digest===workbook.sha256) {
-    return {filename:workbook.filename,ext:'html'};
+  if (user.username==='sj_review') {
+    const approved=reviewedAttachments.find(x=>x.course===data.course && x.category===data.category
+      && x.filename===data.filename && x.sha256===digest);
+    if (approved) return {filename:approved.filename,ext:approved.ext};
   }
   try { return validateReviewFile(data.filename, data.bytes); }
   catch (err) { throw fail(400, err.message); }
