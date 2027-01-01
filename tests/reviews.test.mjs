@@ -306,8 +306,10 @@ test('graphics library is separate and only accepts the reviewed interactive fil
   assert.equal((await list('cognition')).total,0);
   const res=await submit(publisher,{...entry,category:'exercises',filename:'计算机图形学-12小时学习与模拟.html',text:'<html>other</html>'});
   assert.equal(res.status,400);
-  const unapproved=await submit(publisher,{...entry,category:'exercises',filename:'计算机图形学-分章练习120题.html',text:'<html>other</html>'});
-  assert.equal(unapproved.status,400);
+  for (const filename of ['计算机图形学-分章练习120题.html','计算机图形学-做题找重点.html']) {
+    const unapproved=await submit(publisher,{...entry,category:'exercises',filename,text:'<html>other</html>'});
+    assert.equal(unapproved.status,400);
+  }
   for (const path of ['/', '/plaza', '/review/security', '/review/database', '/review/cognition']) {
     assert.match(await (await request(path)).text(), /href="\/review\/graphics"/);
   }

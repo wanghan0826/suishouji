@@ -8,6 +8,8 @@ import { createQuizService } from './quiz-service.mjs';
 // Reviewed, byte-pinned attachments. Never enable HTML or binary PPT in the
 // generic validator. Each entry applies only to its own course and category.
 const reviewedAttachments = [
+  {course:'graphics',category:'exercises',filename:'计算机图形学-做题找重点.html',ext:'html',quiz:false,
+   sha256:'67d447165e0165f04f0b9edbb5d23d3b35bbd2962162dcfa84a77858d37fbae1'},
   {course:'graphics',category:'exercises',filename:'计算机图形学-分章练习120题.html',ext:'html',quiz:true,
    sha256:'dcce8edb921eed86c74dc769933cb49ec3e4484ca1f0c6112f38428fa8dfd1df'},
   {course:'graphics',category:'exercises',filename:'计算机图形学-12小时学习与模拟.html',ext:'html',quiz:false,
