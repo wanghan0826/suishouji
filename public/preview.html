@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <title>资料预览 · 随手记</title>
+  <link rel="icon" href="/review-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/preview.css">
+  <link rel="stylesheet" href="/office-preview.css">
+  <script defer src="/office-preview.js"></script>
+  <script defer src="/preview.js"></script>
+</head>
+<body>
+  <header>
+    <div class="top">
+      <a id="back" href="/review"><span aria-hidden="true">‹</span> 资料库</a>
+      <div class="title"><p id="type">随手记 · 在线预览</p><h1 id="name">正在打开资料…</h1></div>
+      <div class="actions">
+        <button id="share" hidden>复制链接</button>
+        <a class="act" id="quiz" hidden>在线刷题</a>
+        <a id="save" hidden download>下载原件</a>
+      </div>
+    </div>
+    <nav id="tools" aria-label="翻页和缩放" hidden>
+      <div id="paging" hidden>
+        <button id="prev" aria-label="上一页">‹</button>
+        <label><input id="number" aria-label="页码" inputmode="numeric" type="text" size="3" value="1"> <span id="count"></span></label>
+        <button id="next" aria-label="下一页">›</button>
+      </div>
+      <div class="zoom"><button id="minus" aria-label="缩小">−</button>
+        <button id="scale" title="重置到合适宽度">适宽</button>
+        <button id="plus" aria-label="放大">＋</button>
+      </div>
+    </nav>
+  </header>
+  <main id="scroll" tabindex="-1">
+    <div id="notice" role="status">正在读取资料…</div>
+    <section id="content" aria-label="文件内容"></section>
+  </main>
+  <div id="toast" role="status" hidden></div>
+  <noscript>请开启浏览器 JavaScript 后再打开预览。</noscript>
+</body>
+</html>

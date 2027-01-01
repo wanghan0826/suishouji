@@ -416,6 +416,20 @@ async function handler(req, res) {
   if (admin.handlePublic(req, res)) return;
   const url = new URL(req.url, 'http://x');
   if (await reviews.handle(req,res,url)) return;
+  const focusPage=/^\/review\/graphics\/focus\/?$/.test(url.pathname);
+  const previewPage=/^\/review\/preview\/[1-9]\d{0,14}\/?$/.test(url.pathname);
+  if (focusPage || previewPage) {
+    if (!['GET','HEAD'].includes(req.method)) return send(res,405,'Method not allowed');
+    const body=await readFile(path.join(PUBLIC,focusPage?'focus.html':'preview.html'));
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Length':body.length,
+      'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','X-Frame-Options':'SAMEORIGIN',
+      'Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'; "+
+        (previewPage?"style-src 'self' 'unsafe-inline'; worker-src 'self'; frame-src 'self'; img-src 'self' data: blob:; font-src 'self' blob: data:":"style-src 'self'; img-src 'self'")});
+    return res.end(req.method==='HEAD'?undefined:body);
+  }
+  if (url.pathname==='/focus.html'||url.pathname==='/preview.html'){
+    res.writeHead(302,{Location:url.pathname==='/focus.html'?'/review/graphics/focus':'/review'});return res.end();
+  }
   const overview=['/review','/review/','/review.html'].includes(url.pathname);
   const [,course,quiz] = overview ? [null,'all'] : /^\/review\/([a-z]+|c-[a-f0-9]{16})(\/quiz)?\/?$/.exec(url.pathname) || [];
   const hasQuiz = reviews.hasQuiz(course);

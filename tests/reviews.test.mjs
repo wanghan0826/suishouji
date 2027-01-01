@@ -490,3 +490,99 @@ test('one-time migration preserves the library and archive without approving pen
   const rows=db.prepare('SELECT hidden,status FROM review_materials ORDER BY id').all();
   assert.deepEqual(rows.map(r=>[r.hidden,r.status]),[[0,'approved'],[1,'approved'],[0,'pending']]);
 });
+
+test('review previews respect moderation, serve PDF ranges and text, and never count as downloads',async t=>{
+  const {request,auth,list,submit,upload,moderate}=await fixture(t);
+  const owner=await auth('preview_author');
+  const pdf={...notes,course:'graphics',category:'exercises',title:'五专题自测',filename:'试题.pdf',
+    type:'application/pdf',text:Buffer.from('%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n')};
+  const {item}=await (await submit(owner,pdf)).json();
+  assert.equal(item.status,'pending');
+  const base='/api/reviews/'+item.id;
+  const preview=base+'/preview',info=base+'/info';
+  async function unavailable() {
+    for(const url of [info,preview]){
+      for(const method of ['GET','HEAD']){
+        const denied=await request(url,{method});
+        assert.equal(denied.status,404);
+        assert.match(denied.headers.get('cache-control'),/no-store/);
+        assert.ok(!(await denied.text()).includes(pdf.filename));
+      }
+    }
+    assert.equal((await request(preview,{session:owner,headers:{Range:'bytes=0-3'}})).status,404);
+  }
+  await unavailable();
+  await moderate(item.id);
+  const metadata=await request(info);
+  assert.equal(metadata.status,200);
+  assert.match(metadata.headers.get('content-type'),/^application\/json/);
+  assert.deepEqual((await metadata.json()).item,(await list('graphics')).items[0]);
+  const head=await request(info,{method:'HEAD'});
+  assert.equal(head.status,200);
+  assert.equal(await head.text(),'');
+  const size=pdf.text.length;
+  for (const method of ['GET','HEAD']) {
+    const res=await request(preview,{method});
+    assert.equal(res.status,200);
+    assert.equal(res.headers.get('content-type'),'application/pdf');
+    assert.equal(res.headers.get('content-disposition'),'inline');
+    assert.equal(res.headers.get('x-content-type-options'),'nosniff');
+    assert.match(res.headers.get('cache-control'),/no-store/);
+    assert.equal(res.headers.get('accept-ranges'),'bytes');
+    assert.equal(Number(res.headers.get('content-length')),size);
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()),method==='GET'?pdf.text:Buffer.alloc(0));
+  }
+  for(const [range,start,end] of [['0-3',0,3],['5-',5,size-1],['-6',size-6,size-1],['2-999',2,size-1]]) {
+    const res=await request(preview,{headers:{Range:'bytes='+range}});
+    assert.equal(res.status,206);
+    assert.equal(res.headers.get('content-range'),'bytes '+start+'-'+end+'/'+size);
+    assert.equal(Number(res.headers.get('content-length')),end-start+1);
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()),pdf.text.subarray(start,end+1));
+  }
+  for (const range of [size+'-','-0','6-2','0-1,5-7']) {
+    const res=await request(preview,{headers:{Range:'bytes='+range}});
+    assert.equal(res.status,416);
+    assert.equal(res.headers.get('content-range'),'bytes */'+size);
+    assert.equal(await res.text(),'');
+  }
+  const txt=await upload(owner,notes);
+  const text=await request('/api/reviews/'+txt+'/preview');
+  assert.equal(text.status,200);
+  assert.match(text.headers.get('content-type'),/^text\/plain; charset=utf-8$/i);
+  assert.equal(text.headers.get('x-content-type-options'),'nosniff');
+  assert.equal(await text.text(),notes.text);
+  assert.equal((await list(notes.course)).items[0].downloads,0);
+  const getItem=async()=>(await (await request(info)).json()).item;
+  assert.equal((await getItem()).downloads,0);
+  const download=await request(base+'/download');
+  assert.match(download.headers.get('content-disposition'),/^attachment;/);
+  assert.deepEqual(Buffer.from(await download.arrayBuffer()),pdf.text);
+  await waitForDownload(getItem);
+  await moderate(item.id,'archive');
+  await unavailable();
+  await moderate(item.id,'restore');
+  assert.equal((await request(preview,{method:'HEAD'})).status,200);
+  assert.equal((await getItem()).downloads,1);
+  assert.equal((await request(base,{session:owner,method:'DELETE'})).status,200);
+  await unavailable();
+});
+
+test('review preview and graphics focus pages have dedicated public shells and same-origin scripts',async t=>{
+  const {request}=await fixture(t);
+  for(const [path,script] of [['/review/preview/123','/preview.js'],['/review/graphics/focus','/focus.js']]) {
+    const page=await request(path);
+    assert.equal(page.status,200);
+    assert.match(page.headers.get('content-type'),/^text\/html/);
+    assert.match(page.headers.get('content-security-policy'),/script-src 'self';/);
+    const html=await page.text();
+    assert.ok(html.includes('src="'+script));
+    assert.doesNotMatch(html,/\{\{\w+\}\}|data:image\/jpeg;base64/);
+    if(script==='/focus.js') assert.ok(html.includes('href="/review/graphics/quiz"'));
+    const head=await request(path,{method:'HEAD'});
+    assert.equal(head.status,200);
+    assert.equal(Number(head.headers.get('content-length')),Buffer.byteLength(html));
+    assert.equal(await head.text(),'');
+  }
+  assert.equal((await request('/api/reviews/123/info')).status,404);
+  assert.equal((await request('/api/quizzes/graphics/focus')).status,404);
+});

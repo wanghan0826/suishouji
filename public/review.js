@@ -4,6 +4,10 @@
   const auth = window.SJAuth;
   const course = document.body.dataset.course;
   const overview = course==='all';
+  if(course==='graphics'){
+    $('quizLabel').textContent='分章 120 题';
+    document.querySelector('.course-trail').insertBefore($('copyPage'),$('switchCourse'));
+  }
   const labels = {notes:'笔记',slides:'课件',exercises:'习题',other:'其他'};
   const statuses = {pending:'待审核',approved:'已通过',rejected:'已退回',archived:'已下架'};
   const list = $('reviewRows');
@@ -163,15 +167,20 @@
     if (published && data.onlineQuiz) {
       const quiz = el('a','rc primary','在线刷题');
       quiz.prepend(icon('quiz'));
-      quiz.href=courseLink(data.course)+'/quiz';
+      quiz.href=data.quizPath || courseLink(data.course)+'/quiz';
       actions.append(quiz);
     }
-    if (data.ext==='txt' && data.size<=131072 && (published || (data.canDelete && data.status!=='archived'))) {
+    if (data.ext==='txt' && data.size<=131072 && !published && data.canDelete && data.status!=='archived') {
       const read=el('button','rc get','阅读');
       read.onclick=()=>preview(data);
       actions.append(read);
     }
     if (published) {
+      const view=el('a','rc get','预览');
+      view.href='/review/preview/'+data.id;
+      view.setAttribute('aria-label','预览 '+data.filename);
+      view.prepend(icon('book'));
+      actions.append(view);
       const download = el('a','rc get','下载');
       download.prepend(icon('down'));
       download.href='/api/reviews/'+data.id+'/download';

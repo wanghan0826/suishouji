@@ -1,0 +1,28 @@
+.ofv-reader,.ofv-reader * {box-sizing:border-box}
+.ofv-reader {max-width:100%;min-width:0;color:#23354b;background:#fff;border-radius:14px;line-height:1.7;overflow-wrap:anywhere;color-scheme:light}
+.ofv-reader .ofv-note {margin:0;padding:12px 18px;background:#f3f6fa;color:#536578;font:400 14px/1.6 system-ui,sans-serif}
+.ofv-reader>.ofv-note:first-child {border-radius:14px 14px 0 0}
+.ofv-controls {display:flex;position:sticky;top:0;z-index:2;flex-wrap:nowrap;justify-content:center;align-items:center;gap:10px;border-block:1px solid #e2e8ee;padding:12px;background:#fbfcfd}
+.ofv-controls :is(.ofv-select,.ofv-button) {min-height:40px;font:600 14px/1.4 system-ui,sans-serif;color:#204364;background:white;border:1px solid #c8d5e1;border-radius:10px;padding:8px 14px;cursor:pointer}
+.ofv-controls .ofv-select {min-width:0;max-width:min(400px,50%);text-overflow:ellipsis}
+.ofv-controls .ofv-button {white-space:nowrap;flex-shrink:0}
+.ofv-controls .ofv-button:disabled {cursor:default;opacity:.5}
+.ofv-controls .ofv-button:hover:not(:disabled) {background:#edf6ff;border-color:#85b0da}
+.ofv-page {padding:clamp(14px,3vw,32px);min-width:0;max-width:100%;line-height:1.8}
+.ofv-page .ofv-heading,.ofv-page .ofv-text {white-space:pre-wrap;margin:0 0 .8em;overflow-wrap:anywhere}
+.ofv-page .ofv-heading {font-size:clamp(19px,2.5vw,24px);line-height:1.45;color:#1c3855;font-weight:700}
+.ofv-page .ofv-text {font-size:16px;color:#25374b}
+.ofv-page .ofv-picture {display:block;max-width:100%;max-height:68vh;height:auto;object-fit:contain;margin:14px auto}
+.ofv-scroll {width:100%;overflow:auto;max-height:72vh;margin:12px 0;border:1px solid #dae2eb;border-radius:9px}
+.ofv-scroll .ofv-table {border-spacing:0;border-collapse:separate;min-width:100%;font-size:14px;line-height:1.55;color:#25374b}
+.ofv-table td,.ofv-table th {text-align:left;vertical-align:top;min-width:5em;max-width:28em;padding:7px 11px;white-space:pre-wrap;border-right:1px solid #e1e7ee;border-bottom:1px solid #e1e7ee}
+.ofv-table th {position:sticky;background:#eef4f9;color:#3b526a;min-width:3em}
+.ofv-table thead th {top:0;z-index:2}
+.ofv-table tbody th {left:0;z-index:1}
+.ofv-table tbody tr:nth-child(even) td {background:#f8fafc}
+@media(max-width:540px){
+  .ofv-controls {padding:10px 6px;gap:6px}
+  .ofv-controls :is(.ofv-select,.ofv-button){padding:7px 9px;font-size:13px}
+  .ofv-reader .ofv-note {font-size:13px;padding:10px 12px}
+  .ofv-page .ofv-text {font-size:15px}
+}
