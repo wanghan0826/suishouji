@@ -10,6 +10,8 @@ import { sendPreview } from './review-preview.mjs';
 // Reviewed, byte-pinned attachments. Never enable HTML or binary PPT in the
 // generic validator. Each entry applies only to its own course and category.
 const reviewedAttachments = [
+  {course:'graphics',category:'exercises',filename:'计算机图形学-20道简答题自测.html',ext:'html',quiz:false,short:true,
+   sha256:'82cba889b8f5c6e97fbf928103db06c7252ab66e77e927b4e934917614f28e13'},
   {course:'graphics',category:'exercises',filename:'计算机图形学-做题找重点.html',ext:'html',quiz:false,focus:true,
    sha256:'67d447165e0165f04f0b9edbb5d23d3b35bbd2962162dcfa84a77858d37fbae1'},
   {course:'graphics',category:'exercises',filename:'计算机图形学-分章练习120题.html',ext:'html',quiz:true,
