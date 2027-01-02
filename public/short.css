@@ -1,0 +1,46 @@
+.banner #session{min-width:220px;font-size:14px;font-weight:600}
+#progress{margin:7px 0 0;height:6px;background:#ffffff4a;accent-color:white}
+#progress::-webkit-progress-bar{background:#ffffff26}
+#progress::-webkit-progress-value{background:white}
+#progress::-moz-progress-bar{background:white}
+#practice{margin-top:20px;grid-template-columns:minmax(0,1.95fr) minmax(295px,1fr)}
+#task,#sheet{scroll-margin-top:10px}
+#task .prompt{margin:13px 0 18px}
+#title{font-size:15px}
+#answer{scroll-margin-top:14px}
+#answer p{margin:4px 0 10px}
+#steps input{flex:0 0 auto;width:18px;height:18px;accent-color:var(--button);margin:3px 0 0}
+.rubric span{line-height:1.7}
+.grade{margin-top:16px}
+#refs,#storage{margin-top:15px;overflow-wrap:anywhere;font-size:13px}
+#groups h3{margin-top:17px;font-size:14px}
+#groups .numbers{margin:8px 0 12px;max-width:none}
+#sheet .numbers button{min-height:40px;padding:8px 0}
+#toast{width:max-content;max-width:90vw}
+#pages:empty{display:none}
+#slideName{font-size:15px}
+#popup .pagebar{border-top:1px solid var(--line);max-height:26dvh;overflow:auto}
+#popup .pagebar button[aria-current]{color:var(--accent);background:var(--tint);border-color:var(--accent)}
+@media(max-width:800px){
+  #practice{margin-top:14px}
+  #task .prompt{margin:10px 0 14px}
+  #menu{display:block}
+  .banner #session{min-width:0;font-size:13px}
+}
+@media(max-width:520px){
+  #practice{margin-top:11px}
+  #title{font-size:13px}
+  #task .controls{gap:5px}
+  #task .controls button{padding:9px 10px}
+  #popup .dlghead .row{gap:5px}
+  #popup .dlghead button{padding:8px 10px}
+  #popup .pagebar{padding:10px}
+  #popup .pagebar button{padding:6px 9px}
+  #groups h3{margin-top:13px}
+}
+@media(max-width:390px){
+  #task .controls button,#share{font-size:13px;padding:9px 8px}
+  #title{max-width:60%}
+  .banner #session{font-size:12px}
+  #popup .dlghead button{padding:8px}
+}

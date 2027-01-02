@@ -4,16 +4,18 @@ import path from 'node:path';
 import { MAX_REVIEW_BYTES, validateReviewFile } from './review-files.mjs';
 import { PART_SIZE, partRange, createReviewParts } from './review-parts.mjs';
 import { createQuizService } from './quiz-service.mjs';
-import { createFocusService } from './focus-service.mjs';
+import { createFocusService, createShortService } from './focus-service.mjs';
 import { sendPreview } from './review-preview.mjs';
 
 // Reviewed, byte-pinned attachments. Never enable HTML or binary PPT in the
 // generic validator. Each entry applies only to its own course and category.
 const reviewedAttachments = [
   {course:'graphics',category:'exercises',filename:'计算机图形学-20道简答题自测.html',ext:'html',quiz:false,short:true,
-   sha256:'82cba889b8f5c6e97fbf928103db06c7252ab66e77e927b4e934917614f28e13'},
+   sha256:'82cba889b8f5c6e97fbf928103db06c7252ab66e77e927b4e934917614f28e13',
+   paperFilename:'计算机图形学-20道简答题与参考答案.pdf',paperDigest:'fd4de776c5c48a0b0a5c0d0145c43f999bd640e0329a1c799a3a02311e9aeb01'},
   {course:'graphics',category:'exercises',filename:'计算机图形学-做题找重点.html',ext:'html',quiz:false,focus:true,
-   sha256:'67d447165e0165f04f0b9edbb5d23d3b35bbd2962162dcfa84a77858d37fbae1'},
+   sha256:'67d447165e0165f04f0b9edbb5d23d3b35bbd2962162dcfa84a77858d37fbae1',
+   paperFilename:'计算机图形学-五专题诊断卷与解析.pdf',paperDigest:'3845c5227548f44a265500477a8eb3e07600a95aec8750f9d6e55640c8beadba'},
   {course:'graphics',category:'exercises',filename:'计算机图形学-分章练习120题.html',ext:'html',quiz:true,
    sha256:'dcce8edb921eed86c74dc769933cb49ec3e4484ca1f0c6112f38428fa8dfd1df'},
   {course:'graphics',category:'exercises',filename:'计算机图形学-12小时学习与模拟.html',ext:'html',quiz:false,
@@ -166,20 +168,33 @@ function checkedFormat(user,data,digest) {
   catch (err) { throw fail(400, err.message); }
 }
 
-function item(row, user) {
-  const pin = row.status==='approved' && !row.hidden && row.author==='sj_review' && reviewedAttachments.find(a=>
-    a.course===row.course && a.category===row.category && a.filename===row.filename && a.sha256===row.digest);
-  const onlineQuiz = Boolean(pin?.quiz || pin?.focus);
-  const quizPath = onlineQuiz ? '/review/'+row.course+(pin.focus?'/focus':'/quiz') : '';
+function practicePath(pin) {
+  if (!pin) return '';
+  const section=pin.short?'short':pin.focus?'focus':pin.quiz?'quiz':'';
+  return section ? '/review/'+pin.course+'/'+section : '';
+}
+
+function item(row, user, workbookVisible) {
+  const published = row.status==='approved' && !row.hidden && row.author==='sj_review';
+  const pin = published && reviewedAttachments.find(a=>a.course===row.course && a.category===row.category &&
+    a.ext===row.ext && a.filename===row.filename && a.sha256===row.digest);
+  const quizPath = practicePath(pin);
+  // A PDF can be approved separately. Link it only while its exact interactive
+  // companion is also public. Pending and archived submissions have no link.
+  const companion = published && row.ext==='pdf' && reviewedAttachments.find(a=>a.course===row.course &&
+    a.category===row.category && a.paperFilename===row.filename && a.paperDigest===row.digest);
+  const companionPath = companion && workbookVisible?.get(companion.course,companion.category,companion.filename,companion.sha256)
+    ? practicePath(companion) : '';
   const own=row.user_id===user?.id;
   return {id:row.id, course:row.course, courseName:row.custom_name||reviewCourses[row.course],
-    title:row.title, description:row.description, onlineQuiz, quizPath, isNote:Boolean(row.is_note),
+    title:row.title, description:row.description, onlineQuiz:Boolean(quizPath), quizPath, isNote:Boolean(row.is_note),
+    ...(companionPath ? {companionPath} : {}),
     status:row.hidden?'archived':row.status, reason:own && row.status==='rejected'?row.reason:'',
     category:row.category, filename:row.filename, ext:row.ext, size:row.size,
     author:row.author, createdAt:row.created_at, downloads:row.downloads, canDelete:own};
 }
 
-function listing(db, url, user) {
+function listing(db, url, user, workbookVisible) {
   const p = url.searchParams;
   const course = p.get('course') || 'all';
   const category = p.get('category')||'';
@@ -211,7 +226,7 @@ function listing(db, url, user) {
   const order = p.get('sort')==='downloads' ? 'r.downloads DESC, r.id DESC' : 'r.id DESC';
   const total = db.prepare('SELECT count(*) n'+from+where).get(...args).n;
   const rows = db.prepare(selectItem+where+' ORDER BY '+order+' LIMIT ? OFFSET ?').all(...args,pageSize,(page-1)*pageSize);
-  return {items:rows.map(r=>item(r,user)),total,page,pageSize};
+  return {items:rows.map(r=>item(r,user,workbookVisible)),total,page,pageSize};
 }
 
 export async function readReviewText(dir,row) {
@@ -243,9 +258,9 @@ export async function createReviews({db,users,dataDir,limited}) {
   const receivePart=await createReviewParts(dir);
   const quiz=createQuizService({db,dir,attachments:reviewedAttachments});
   const focus=createFocusService({db,dir,attachments:reviewedAttachments});
+  const short=createShortService({db,dir,attachments:reviewedAttachments});
   const previewRecord=db.prepare(selectItem+'WHERE r.id=? AND '+visible);
-  const focusPin=reviewedAttachments.find(a=>a.focus);
-  const focusVisible=db.prepare('SELECT 1'+from+'WHERE '+visible+
+  const workbookVisible=db.prepare('SELECT 1'+from+'WHERE '+visible+
     " AND u.username='sj_review' AND r.ext='html' AND r.course=? AND r.category=? AND r.filename=? AND r.digest=?");
   async function upload(req, user) {
     if (pending.size>=2 || pending.has(user.id)) throw fail(429,'当前正在上传资料，请稍后重试');
@@ -312,7 +327,7 @@ export async function createReviews({db,users,dataDir,limited}) {
     hasQuiz(id) {return quizCourses.has(id);},
     async handle(req,res,url) {
       if (url.pathname.startsWith('/api/quizzes/')) {
-        if (await focus(req,res,url)) return true;
+        if (await focus(req,res,url) || await short(req,res,url)) return true;
         return quiz(req,res,url);
       }
       const base = '/api/reviews';
@@ -325,7 +340,7 @@ export async function createReviews({db,users,dataDir,limited}) {
       try {
         if (url.pathname===base+'/courses' && req.method==='GET') return reply(200,{courses:catalog(db)});
         if (url.pathname===base) {
-          if (req.method==='GET') return reply(200,listing(db,url,users.currentUser(req)));
+          if (req.method==='GET') return reply(200,listing(db,url,users.currentUser(req),workbookVisible));
           if (req.method==='POST') {
             const result=await upload(req,users.requireUser(req));
             return result.received ? reply(202,result) : reply(201,{item:result});
@@ -339,16 +354,8 @@ export async function createReviews({db,users,dataDir,limited}) {
           if (!['GET','HEAD'].includes(req.method)) throw fail(405,'预览仅支持读取');
           const row=previewRecord.get(id);
           if (!row) throw fail(404,'这份资料未公开、已下架或不存在');
-          const meta=item(row);
-          if (match[2]==='/info') {
-            // Only the exact companion paper has a shortcut to this online set.
-            if (row.course==='graphics' && row.ext==='pdf' && row.author==='sj_review' && focusPin &&
-                row.digest==='3845c5227548f44a265500477a8eb3e07600a95aec8750f9d6e55640c8beadba' &&
-                focusVisible.get(focusPin.course,focusPin.category,focusPin.filename,focusPin.sha256)) {
-              meta.companionPath='/review/graphics/focus';
-            }
-            return reply(200,{item:meta});
-          }
+          const meta=item(row,undefined,workbookVisible);
+          if (match[2]==='/info') return reply(200,{item:meta});
           await sendPreview(req,res,dir,row,reviewedAttachments,meta);
           return true;
         }

@@ -6,10 +6,12 @@ import {mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {gunzipSync} from 'node:zlib';
-import {createFocusService} from '../scripts/focus-service.mjs';
+import {createFocusService,createShortService} from '../scripts/focus-service.mjs';
 
 const root='/api/quizzes/graphics/focus';
 const filename='计算机图形学-做题找重点.html';
+const shortName='计算机图形学-20道简答题自测.html';
+const shortRoot='/api/quizzes/graphics/short';
 const jpeg='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AP7//2Q==';
 
 function sample() {
@@ -32,6 +34,17 @@ function sample() {
   return {data:{Q,T,pages},photos};
 }
 
+function shortSample() {
+  const images=Object.fromEntries(Array.from({length:67},(_,i)=>['总复习 '+(i+1),jpeg]));
+  const labels=Object.keys(images);
+  const items=Array.from({length:20},(_,i)=>({
+    n:i+1,title:'绘制管线',q:'问题 '+i,a:['第一点','第二点','第三点'],note:'提醒',ref:'课件',
+    refs:i===19?labels.slice(i*3):labels.slice(i*3,i*3+3)
+  }));
+  items[1].refs.push(labels[0]);
+  return {bank:{groups:['一','二','三','四'],items},images};
+}
+
 async function fixture(t) {
   const dir=await mkdtemp(path.join(path.resolve(tmpdir()),'sj-focus-'));
   const file=path.join(dir,'workbook');
@@ -47,16 +60,17 @@ async function fixture(t) {
     "CREATE TABLE review_materials(id INTEGER PRIMARY KEY,user_id INTEGER DEFAULT 1,hidden INTEGER DEFAULT 0,"+
     "status TEXT DEFAULT 'approved',course TEXT,category TEXT,filename TEXT,ext TEXT,digest TEXT,storage TEXT,size INTEGER)");
   const insert=db.prepare('INSERT INTO review_materials(course,category,filename,ext,digest,storage,size) VALUES(?,?,?,?,?,?,?)');
-  return async ({data,photos}=sample(),name=filename,focus=true)=>{
-    const source='<script id=data type=application/json>'+JSON.stringify(data)+'</script>'+
-      '<script id=photos type=application/json>'+JSON.stringify(photos)+'</script>'+
+  return async (blocks=sample(),name=filename,enabled=true)=>{
+    const short=Boolean(blocks.bank);
+    const source=Object.entries(blocks).map(([id,value])=>
+      '<script id='+id+' type=application/json>'+JSON.stringify(value)+'</script>').join('')+
       '<script>throw Error("offline-only")</script>';
     await writeFile(file,source);
-    const pin={course:'graphics',category:'exercises',filename:name,ext:'html',quiz:false,focus,
+    const pin={course:'graphics',category:'exercises',filename:name,ext:'html',quiz:false,[short?'short':'focus']:enabled,
       sha256:createHash('sha256').update(source).digest('hex')};
     db.exec('DELETE FROM review_materials');
     insert.run(pin.course,pin.category,pin.filename,pin.ext,pin.sha256,'workbook',Buffer.byteLength(source));
-    const serve=createFocusService({db,dir,attachments:[pin]});
+    const serve=(short?createShortService:createFocusService)({db,dir,attachments:[pin]});
     async function call(pathname=root,headers={},method='GET') {
       const result={};
       const handled=await serve({headers,method},{
@@ -65,9 +79,63 @@ async function fixture(t) {
       },{pathname});
       return handled ? result : false;
     }
-    return {call,db,file,source,data};
+    return {call,db,file,source,data:blocks.data};
   };
 }
+
+test('the 20 short answers expose only bank data and reuse 67 separately gated slide images',async t=>{
+  const prepare=await fixture(t);
+  const blocks=shortSample();
+  const {call,db}=await prepare(blocks,shortName);
+  const res=await call(shortRoot);
+  assert.equal(res.status,200);
+  assert.doesNotMatch(res.body.toString(),/offline-only|<script|\/9j\/|workbook/);
+  const {items,groups}=JSON.parse(res.body);
+  assert.deepEqual(groups,blocks.bank.groups);
+  assert.equal(items.length,20);
+  const keys=new Set();
+  for (const [i,{keys:ids,...row}] of items.entries()) {
+    assert.deepEqual(row,blocks.bank.items[i]);
+    assert.deepEqual(ids,row.refs.map(label=>label.split(' ')[1]));
+    for (const key of ids) keys.add(key);
+  }
+  assert.equal(keys.size,67);
+  for (const key of keys) {
+    const image=await call(shortRoot+'/images/'+key);
+    assert.equal(image.status,200);
+    assert.equal(image.headers['Content-Type'],'image/jpeg');
+    assert.deepEqual(image.body,Buffer.from(jpeg,'base64'));
+  }
+  for (const key of ['0','68','x1','01','2.jpg']) assert.equal((await call(shortRoot+'/images/'+key)).status,404);
+  assert.equal(await call(root),false);
+  assert.equal(await call('/api/quizzes/graphics'),false);
+  for (const path of [shortRoot,shortRoot+'/images/1']) {
+    const etag=(await call(path)).headers.ETag;
+    assert.equal((await call(path,{'if-none-match':etag})).status,304);
+    db.exec("UPDATE review_materials SET status='pending'");
+    assert.equal((await call(path,{'if-none-match':etag})).status,404);
+    assert.equal((await call(path,{},'HEAD')).status,404);
+    db.exec("UPDATE review_materials SET status='approved'");
+  }
+});
+
+test('short answer data rejects a mismatched pin, malformed items, and missing or invalid images',async t=>{
+  const prepare=await fixture(t);
+  const {call,file,source}=await prepare(shortSample(),shortName);
+  await writeFile(file,source.replace('问题','其他'));
+  assert.equal((await call(shortRoot)).status,503);
+  assert.equal((await (await prepare(shortSample(),filename)).call(shortRoot)).status,404);
+  for (const invalidate of [
+    x=>x.bank.items.pop(),x=>x.bank.items[0].n++,x=>x.bank.groups.pop(),x=>x.bank.items[2].a.pop(),
+    x=>x.bank.items[0].refs.pop(),x=>x.bank.items[0].refs.push('总复习 1'),x=>x.bank.items[0].q='<script>',
+    x=>delete x.images['总复习 1'],x=>x.images['总复习 67']='bad'
+  ]) {
+    const invalid=shortSample();
+    invalidate(invalid);
+    const other=await prepare(invalid,shortName);
+    assert.equal((await other.call(shortRoot)).status,503,String(invalidate));
+  }
+});
 
 test('graphics focus keeps the exact 25 questions and serves 27 separate images',async t=>{
   const prepare=await fixture(t);

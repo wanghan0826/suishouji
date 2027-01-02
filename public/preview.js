@@ -61,7 +61,9 @@
   }
   async function questions(meta){
     const focused=meta.quizPath==='/review/graphics/focus';
-    const data=await (await read('/api/quizzes/'+meta.course+(focused?'/focus':''))).json();
+    const short=meta.quizPath==='/review/graphics/short';
+    const suffix=focused?'/focus':short?'/short':'';
+    const data=await (await read('/api/quizzes/'+meta.course+suffix)).json();
     const rows=focused?data.Q:data.items;
     root.className='bank';
     const filter=node('input',null,'filter');filter.type='search';
@@ -69,9 +71,9 @@
     root.append(filter);
     const articles=rows.map((r,i)=>{
       const article=node('article'),header=node('div');
-      const topic=focused?data.T[r.cat][0]:r.topic;
-      const kind=focused?['单选','单选','解答','计算','复测'][r.kind]:r.kind;
-      const url=meta.quizPath+(focused?'?q='+r.n:'#'+encodeURIComponent(r.id));
+      const topic=focused?data.T[r.cat][0]:short?r.title:r.topic;
+      const kind=focused?['单选','单选','解答','计算','复测'][r.kind]:short?'简答':r.kind;
+      const url=meta.quizPath+(focused||short?'?q='+r.n:'#'+encodeURIComponent(r.id));
       header.append(node('h2',String(i+1).padStart(2,'0')+'　'+kind+' · '+topic),makeLink(url,'做这题 →'));
       article.append(header,node('p',r.q));
       if(r.options?.length){
@@ -268,6 +270,7 @@
     $('share').hidden=$('save').hidden=false;
     if(m.quizPath || m.companionPath){
       $('quiz').hidden=false;$('quiz').href=m.quizPath || m.companionPath;
+      if($('quiz').pathname==='/review/graphics/short')$('quiz').textContent='简答 20 题';
     }
     if(m.onlineQuiz){
       await questions(m);

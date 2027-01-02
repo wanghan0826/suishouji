@@ -306,7 +306,7 @@ test('graphics library is separate and only accepts the reviewed interactive fil
   assert.equal((await list('cognition')).total,0);
   const res=await submit(publisher,{...entry,category:'exercises',filename:'计算机图形学-12小时学习与模拟.html',text:'<html>other</html>'});
   assert.equal(res.status,400);
-  for (const filename of ['计算机图形学-分章练习120题.html','计算机图形学-做题找重点.html']) {
+  for (const filename of ['计算机图形学-分章练习120题.html','计算机图形学-做题找重点.html','计算机图形学-20道简答题自测.html']) {
     const unapproved=await submit(publisher,{...entry,category:'exercises',filename,text:'<html>other</html>'});
     assert.equal(unapproved.status,400);
   }
@@ -491,6 +491,51 @@ test('one-time migration preserves the library and archive without approving pen
   assert.deepEqual(rows.map(r=>[r.hidden,r.status]),[[0,'approved'],[1,'approved'],[0,'pending']]);
 });
 
+test('short answer paper links in listings and previews require both approved, pinned materials',async t=>{
+  const {DatabaseSync}=await import('node:sqlite');
+  const {createReviews}=await import('../scripts/reviews.mjs');
+  const db=new DatabaseSync(':memory:');
+  const dataDir=await fs.mkdtemp(path.join(path.resolve(os.tmpdir()),'sj-review-short-'));
+  t.after(async()=>{
+    db.close();
+    assert.equal(path.dirname(dataDir),path.resolve(os.tmpdir()));
+    assert.ok(path.basename(dataDir).startsWith('sj-review-short-'));
+    await fs.rm(dataDir,{recursive:true,force:true,maxRetries:3});
+  });
+  db.exec("CREATE TABLE site_users(id INTEGER PRIMARY KEY,username TEXT,disabled INTEGER);"+
+    "INSERT INTO site_users VALUES (1,'sj_review',0)");
+  const reviews=await createReviews({db,dataDir,users:{currentUser:()=>({id:1})}});
+  const insert=db.prepare('INSERT INTO review_materials(user_id,course,category,title,description,filename,ext,size,storage,digest,created_at,status) '+
+    "VALUES(1,'graphics','exercises','20题','简答题',?,?,1,?,?,1,?)");
+  insert.run('计算机图形学-20道简答题与参考答案.pdf','pdf','paper','fd4de776c5c48a0b0a5c0d0145c43f999bd640e0329a1c799a3a02311e9aeb01','approved');
+  insert.run('计算机图形学-20道简答题自测.html','html','book','82cba889b8f5c6e97fbf928103db06c7252ab66e77e927b4e934917614f28e13','pending');
+  async function get(url) {
+    let data;
+    await reviews.handle({method:'GET'},{
+      writeHead(status){assert.equal(status,200);},end(body){data=JSON.parse(body);}
+    },new URL('/api/reviews'+url,'http://localhost'));
+    return data;
+  }
+  const pathToQuiz='/review/graphics/short';
+  async function links(expected) {
+    assert.equal((await get('/1/info')).item.companionPath,expected);
+    for (const mine of [0,1]) {
+      const {items}=await get('?course=graphics&mine='+mine);
+      assert.equal(items.find(x=>x.id===1).companionPath,expected);
+    }
+  }
+  await links(undefined);
+  assert.equal((await get('?mine=1')).items[0].onlineQuiz,false);
+  db.exec("UPDATE review_materials SET status='approved' WHERE id=2");
+  await links(pathToQuiz);
+  assert.equal((await get('/2/info')).item.quizPath,pathToQuiz);
+  for (const change of ["hidden=1 WHERE id=2","digest='wrong' WHERE id=2","digest='wrong' WHERE id=1"]) {
+    db.exec('SAVEPOINT change; UPDATE review_materials SET '+change);
+    await links(undefined);
+    db.exec('ROLLBACK TO change; RELEASE change');
+  }
+});
+
 test('review previews respect moderation, serve PDF ranges and text, and never count as downloads',async t=>{
   const {request,auth,list,submit,upload,moderate}=await fixture(t);
   const owner=await auth('preview_author');
@@ -567,9 +612,9 @@ test('review previews respect moderation, serve PDF ranges and text, and never c
   await unavailable();
 });
 
-test('review preview and graphics focus pages have dedicated public shells and same-origin scripts',async t=>{
+test('review preview and graphics practice pages have dedicated public shells and same-origin scripts',async t=>{
   const {request}=await fixture(t);
-  for(const [path,script] of [['/review/preview/123','/preview.js'],['/review/graphics/focus','/focus.js']]) {
+  for(const [path,script] of [['/review/preview/123','/preview.js'],['/review/graphics/focus','/focus.js'],['/review/graphics/short','/short.js']]) {
     const page=await request(path);
     assert.equal(page.status,200);
     assert.match(page.headers.get('content-type'),/^text\/html/);
@@ -585,4 +630,6 @@ test('review preview and graphics focus pages have dedicated public shells and s
   }
   assert.equal((await request('/api/reviews/123/info')).status,404);
   assert.equal((await request('/api/quizzes/graphics/focus')).status,404);
+  assert.equal((await request('/api/quizzes/graphics/short')).status,404);
+  assert.equal((await request('/api/quizzes/graphics/short/images/1')).status,404);
 });

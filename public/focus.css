@@ -243,16 +243,20 @@ button{font-size:14px;padding:9px 12px}
   .eyebrow{font-size:12px}
   .draft{font-size:16px}
 }
+@media(max-width:420px){
+  .site .wrap{gap:4px 12px;padding-block:5px 9px}
+  .site .brand{font-size:17px;gap:6px}
+  .site .back{margin-left:auto}
+  .banks{width:100%}
+  .banks a{flex:1;text-align:center;padding:6px 2px}
+}
 @media(max-width:390px){
-  .site .wrap{gap:8px}
-  .banks a{padding:6px}
   .banner button{padding:7px}
   .topline .row{gap:5px}
   .share span{display:none}
   .tabs button{font-size:12px}
 }
 @media(max-width:345px){
-  .site .brand{display:none}
   .banner{padding:14px 10px}
   .banner button{font-size:12px;padding:6px}
   .tabs button{font-size:12px}

@@ -53,7 +53,10 @@
     <div class="title"><p>期末复习　/　在线刷题</p><h1 id="subject">{{courseName}}</h1></div>
     <div class="progress"><div><span id="doneText">正在加载题库…</span><span id="percent"></span></div><progress id="meter" value="0" max="100" aria-label="本课程掌握进度"></progress></div>
   </section>
-  <a class="other-set" href="/review/graphics/focus">想先找出薄弱点？打开五专题 25 题 →</a>
+  <div class="other-sets" role="group" aria-label="图形学专项练习">
+    <a class="other-set" href="/review/graphics/focus"><span>找出薄弱点 · </span>五专题 25 题 →</a>
+    <a class="other-set" href="/review/graphics/short"><span>按要点自评 · </span>简答 20 题 →</a>
+  </div>
   <p id="waiting" role="status">正在准备练习…</p>
   <div id="workspace" hidden>
     <aside id="wideTools" aria-label="选题和筛选">

@@ -164,10 +164,12 @@
       remove.onclick=()=>confirmWithdrawal(data);
       actions.append(remove);
     }
-    if (published && data.onlineQuiz) {
-      const quiz = el('a','rc primary','在线刷题');
+    if (published && (data.onlineQuiz || data.companionPath)) {
+      const path=data.quizPath || data.companionPath || courseLink(data.course)+'/quiz';
+      const quiz = el('a','rc primary',path==='/review/graphics/short'?'简答 20 题':'在线刷题');
+      quiz.setAttribute('aria-label',quiz.textContent+' · '+data.title);
       quiz.prepend(icon('quiz'));
-      quiz.href=data.quizPath || courseLink(data.course)+'/quiz';
+      quiz.href=path;
       actions.append(quiz);
     }
     if (data.ext==='txt' && data.size<=131072 && !published && data.canDelete && data.status!=='archived') {

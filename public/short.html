@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <title>计算机图形学 · 简答 20 题 · 随手记</title>
+  <link rel="icon" href="/review-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/focus.css">
+  <link rel="stylesheet" href="/short.css">
+  <script src="/short.js" defer></script>
+</head>
+<body data-course="graphics">
+  <header class="site">
+    <div class="wrap row">
+      <a href="/" class="brand" aria-label="随手记首页"><img src="/review-icon.svg" width="35" height="35" alt="">随手记</a>
+      <a href="/review/graphics" class="back">‹ 课程资料</a>
+      <nav class="banks" aria-label="图形学题库">
+        <a href="/review/graphics/focus">五专题 25 题</a>
+        <a href="/review/graphics/short" aria-current="page">简答 20 题</a>
+        <a href="/review/graphics/quiz">分章 120 题</a>
+      </nav>
+    </div>
+  </header>
+  <div class="wrap">
+    <section class="banner row spread">
+      <div><div class="kicker">计算机图形学　/　期末自测</div><h1>简答 20 题</h1></div>
+      <div id="session" hidden><div id="stat" role="status"></div>
+        <progress class="meter" id="progress" aria-label="已自评题数" value="0" max="20"></progress>
+      </div>
+    </section>
+  </div>
+  <main class="wrap">
+    <div id="loading" class="card content waiting">
+      <div role="status" id="message">正在加载 20 道简答题…</div>
+      <button id="reload" hidden>重新加载</button>
+      <noscript>请开启 JavaScript 后重新打开。</noscript>
+    </div>
+    <div class="cols" id="practice" hidden>
+      <article class="card content" id="task">
+        <div class="row spread topline">
+          <span class="eyebrow" id="title"></span>
+          <button id="share" class="share" aria-label="复制本题链接">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 15 6-6m-4.5-2 2-2a4.6 4.6 0 1 1 6.5 6.5l-2 2m-3.5 3.5-2 2A4.6 4.6 0 0 1 5 12.5l2-2"/></svg>复制题链
+          </button>
+        </div>
+        <h2 id="question" class="prompt" tabindex="-1"></h2>
+        <label class="sub" for="draft">先口答或写下三句话，再核对要点。</label>
+        <textarea class="draft" id="draft" maxlength="4000" rows="4" placeholder="写下你的答案…"></textarea>
+        <div class="row spread controls">
+          <button id="view" aria-haspopup="dialog">看 PPT 原页</button>
+          <button class="pri" id="reveal" aria-expanded="false" aria-controls="answer">展开答案并自评</button>
+        </div>
+        <section id="answer" class="thin" hidden>
+          <div class="row spread"><h3>参考答案</h3><b class="num" id="points" aria-live="polite"></b></div>
+          <p class="sub">只勾选独立答出的要点，同义表达也算。</p>
+          <div class="explain" id="steps"></div>
+          <div class="tip" id="tip"></div>
+          <div class="row spread grade"><span id="status" class="sub"></span><button id="grade" class="pri">完成自评，下一题</button></div>
+        </section>
+        <div class="row spread thin controls">
+          <button id="prev">上一题</button><button class="plain" id="menu">查看题单</button><button id="next">下一题 →</button>
+        </div>
+        <p class="sub" id="refs"></p>
+      </article>
+      <aside class="card content" id="sheet" tabindex="-1">
+        <div class="row spread"><h2>题单</h2><button class="plain" id="todo">继续未答题 →</button></div>
+        <div id="groups"></div>
+        <div class="row spread thin">
+          <strong class="good" id="mastered"></strong>
+          <button id="retry" class="missed">重练漏答题</button>
+        </div>
+        <p class="sub" id="storage"></p>
+      </aside>
+    </div>
+  </main>
+  <footer class="wrap foot">
+    <span>按课程 PPT 自编和改编。第 7 题引号内为课件原问。要点仅供自评。</span>
+    <button class="plain" id="reset" hidden>清空本套进度</button>
+  </footer>
+  <dialog id="popup" class="big" aria-labelledby="slideName">
+    <div class="dlghead"><strong id="slideName"></strong>
+      <div class="row"><button id="prior">上一页</button><button id="later">下一页</button><button id="zoom">放大</button><button id="close" class="pri">关闭</button></div>
+    </div>
+    <div id="dlgbody">
+      <img id="bigimage" alt="课件原页">
+      <div class="errorbox" id="picerror" hidden>未能加载该页课件。<button id="loadpic">重新加载</button></div>
+    </div>
+    <div class="pagebar" id="pages"></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

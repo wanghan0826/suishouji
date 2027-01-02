@@ -283,6 +283,8 @@ body[data-course=graphics]{--accent:#9b381b;--tint:#fff0e9;--start:#85301e;--end
   #choices button{padding:9px 10px;font-size:15px}
 }
 
-.other-set {display:none}
-body[data-course=graphics] .other-set {display:block;margin:14px 0;padding:12px 16px;border-radius:12px;border:1px solid #ecd0bc;background:#fff7ed;color:#90371a;font-size:14px;font-weight:650;text-decoration:none}
-body[data-course=graphics] .other-set:hover {text-decoration:underline}
+.other-sets {display:none}
+body[data-course=graphics] .other-sets {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.other-set {min-height:44px;padding:8px 5px;border-radius:12px;border:1px solid var(--line);background:var(--tint);color:var(--accent);font-size:14px;font-weight:650}
+.other-set:hover {text-decoration:underline}
+@media(max-width:560px){.other-set span{display:none}}
